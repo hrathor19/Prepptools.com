@@ -39,7 +39,6 @@ I'm very keen to join the team and I want to make this work. Is there flexibilit
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-gray-500 dark:text-gray-400">Fill in the details and get a professional, proven salary negotiation script you can use in your next conversation.</p>
 
       <div className="grid sm:grid-cols-2 gap-4">
         <div>

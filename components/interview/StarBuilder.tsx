@@ -12,10 +12,6 @@ export default function StarBuilder() {
 
   const isReady = situation.trim() && task.trim() && action.trim() && result.trim();
 
-  const answer = isReady
-    ? `**Situation:** ${situation.trim()}\n\n**Task:** ${task.trim()}\n\n**Action:** ${action.trim()}\n\n**Result:** ${result.trim()}`
-    : "";
-
   const plainAnswer = isReady
     ? `Situation: ${situation.trim()}\n\nTask: ${task.trim()}\n\nAction: ${action.trim()}\n\nResult: ${result.trim()}`
     : "";
@@ -35,7 +31,6 @@ export default function StarBuilder() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-500 dark:text-gray-400">Use the STAR method to structure any behavioural interview answer. Fill in each section and get a ready-to-use answer.</p>
 
       <div className="grid sm:grid-cols-2 gap-4">
         {fields.map((f) => (
