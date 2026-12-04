@@ -4,6 +4,7 @@ import Razorpay from "razorpay";
 import type { Orders } from "razorpay/dist/types/orders";
 import type { Payments } from "razorpay/dist/types/payments";
 import { getAdminClient } from "@/lib/supabase";
+import { fulfilOrder } from "@/lib/purchase-fulfil";
 import { createClient } from "@supabase/supabase-js";
 
 export async function POST(request: NextRequest) {
@@ -71,54 +72,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Could not verify payment with Razorpay" }, { status: 502 });
   }
 
-  if (payment.order_id !== razorpay_order_id || payment.status !== "captured") {
-    return NextResponse.json({ error: "Payment not captured" }, { status: 400 });
-  }
-
-  const cheatsheetId = typeof order.notes?.cheatsheetId === "string" ? order.notes.cheatsheetId : undefined;
-  const orderUserId = typeof order.notes?.userId === "string" ? order.notes.userId : undefined;
-
-  if (!cheatsheetId || orderUserId !== user.id) {
-    return NextResponse.json({ error: "Order does not belong to this user" }, { status: 403 });
-  }
-
-  const admin = getAdminClient();
-
-  const { data: sheet } = await admin
-    .from("cheatsheets")
-    .select("id, price")
-    .eq("id", cheatsheetId)
-    .single();
-
-  if (!sheet) return NextResponse.json({ error: "Course not found" }, { status: 404 });
-
-  if (Number(order.amount) !== Number(sheet.price)) {
-    return NextResponse.json({ error: "Order amount does not match course price" }, { status: 400 });
-  }
-
-  // Idempotent: replaying the same signature must not create duplicate purchases.
-  const { data: existing } = await admin
-    .from("purchases")
-    .select("id")
-    .eq("razorpay_order_id", razorpay_order_id)
-    .maybeSingle();
-
-  if (existing) return NextResponse.json({ success: true });
-
-  try {
-    const { error } = await admin.from("purchases").insert({
-      user_id: user.id,
-      cheatsheet_id: cheatsheetId,
-      razorpay_order_id,
-      razorpay_payment_id,
-      amount: order.amount,
-      status: "completed",
-    });
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  } catch (err) {
-    console.error("Purchase save failed:", err);
-    return NextResponse.json({ error: "Failed to save purchase. Contact support." }, { status: 500 });
-  }
-
+  const result = await fulfilOrder(getAdminClient(), order, payment, user.id);
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
   return NextResponse.json({ success: true });
 }

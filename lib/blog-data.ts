@@ -63,21 +63,34 @@ export const getAllBlogPosts = unstable_cache(
   { tags: ["blog-posts"], revalidate: 60 }
 );
 
-// Each post cached individually for 1 hour
-export const getBlogPostBySlug = unstable_cache(
-  async (slug: string): Promise<BlogPost | null> => {
+const NOT_FOUND = "BLOG_POST_NOT_FOUND";
+
+// Each found post is cached for 1 hour. Misses throw inside the cache so they
+// are never stored — otherwise a scheduled post's URL, visited before its
+// publish time, would keep returning 404 for up to an hour after going live.
+const getCachedBlogPost = unstable_cache(
+  async (slug: string): Promise<BlogPost> => {
     const { data, error } = await supabase
       .from("blog_posts")
       .select("*")
       .eq("slug", slug)
       .eq("published", true)
       .maybeSingle();
-    if (error || !data) return null;
+    if (error || !data) throw new Error(NOT_FOUND);
     return mapRow(data as DbRow);
   },
   ["blog-post-by-slug"],
   { tags: ["blog-posts"], revalidate: 3600 }
 );
+
+export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  try {
+    return await getCachedBlogPost(slug);
+  } catch (err) {
+    if (err instanceof Error && err.message === NOT_FOUND) return null;
+    throw err;
+  }
+}
 
 export async function getRecentPosts(count = 3): Promise<BlogPost[]> {
   const posts = await getAllBlogPosts();

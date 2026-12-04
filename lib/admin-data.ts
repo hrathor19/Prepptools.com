@@ -15,6 +15,8 @@ export type AdminPost = {
   likes: number;
   published: boolean;
   featured: boolean;
+  /** Scheduled publish time (ISO), if any. */
+  publishAt: string | null;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -34,6 +36,7 @@ function mapRow(row: any): AdminPost {
     likes: row.likes ?? 0,
     published: row.published,
     featured: row.featured ?? false,
+    publishAt: row.publish_at ?? null,
   };
 }
 

@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
         destination: "https://www.prepptools.com/:path*",
         permanent: true,
       },
+      // Old course admin (replaced by /admin/cheatsheets).
+      { source: "/cheatsheets-admin", destination: "/admin/cheatsheets", permanent: true },
+      { source: "/cheatsheets-admin/new", destination: "/admin/cheatsheets/new", permanent: true },
+      { source: "/cheatsheets-admin/:id/edit", destination: "/admin/cheatsheets/:id/edit", permanent: true },
       {
         source: "/cheatsheets",
         destination: "/courses",

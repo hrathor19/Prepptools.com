@@ -6,7 +6,7 @@ import { Loader2, ShieldCheck, LogIn } from "lucide-react";
 import { getAuthClient } from "@/components/AuthProvider";
 
 const ERROR_MESSAGES: Record<string, string> = {
-  unauthorized: "This Google account is not authorized as admin.",
+  unauthorized: "This Google account doesn’t have access. Ask the owner to add you on the Team page.",
   auth_failed: "Sign-in failed. Please try again.",
 };
 
@@ -78,7 +78,7 @@ function LoginForm() {
     if (res.ok) {
       window.location.href = "/admin";
     } else {
-      setClaimError("This account is not authorized as admin.");
+      setClaimError("This account doesn’t have access. Ask the owner to add you on the Team page.");
       setStep("signed-in");
     }
   };

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Eye, EyeOff, Wand2, ImagePlus, X, Upload } from "lucide-react";
 import BlogContent from "@/components/blog/BlogContent";
 import type { AdminPost } from "@/lib/admin-data";
+import PublishControl, { initialPublishMode, isoToIstInput, resolvePublish, type PublishMode } from "@/components/admin/PublishControl";
 
 type Props = { post?: AdminPost };
 
@@ -35,6 +36,8 @@ export default function PostForm({ post }: Props) {
     published: post?.published ?? false,
   });
 
+  const [publishMode, setPublishMode] = useState<PublishMode>(initialPublishMode(post?.published ?? false, post?.publishAt));
+  const [scheduleInput, setScheduleInput] = useState(isoToIstInput(post?.publishAt));
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [dragOver, setDragOver] = useState(false);
@@ -81,11 +84,18 @@ export default function PostForm({ post }: Props) {
       setError("Title, slug, and content are required.");
       return;
     }
+    const pub = resolvePublish(publishMode, scheduleInput);
+    if ("error" in pub) {
+      setError(pub.error);
+      return;
+    }
     setLoading(true);
     setError("");
 
     const payload = {
       ...form,
+      published: pub.published,
+      publishAt: pub.publishAt,
       readTime: Number(form.readTime),
       coverImageUrl: form.coverImageUrl || null,
       tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean),
@@ -107,11 +117,11 @@ export default function PostForm({ post }: Props) {
       return;
     }
 
-    router.push("/admin");
+    router.push("/admin/posts");
     router.refresh();
   }
 
-  const inputCls = "w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500";
+  const inputCls = "w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500";
   const labelCls = "block text-sm font-medium text-gray-700 mb-1.5";
 
   return (
@@ -155,20 +165,20 @@ export default function PostForm({ post }: Props) {
                 onClick={() => fileInputRef.current?.click()}
                 className={`flex flex-col items-center justify-center gap-2 h-36 rounded-xl border-2 border-dashed cursor-pointer transition-colors ${
                   dragOver
-                    ? "border-orange-400 bg-orange-50"
-                    : "border-gray-300 bg-gray-50 hover:border-orange-400 hover:bg-orange-50/50"
+                    ? "border-blue-400 bg-blue-50"
+                    : "border-gray-300 bg-gray-50 hover:border-blue-400 hover:bg-blue-50/50"
                 }`}
               >
                 {uploading ? (
                   <>
-                    <Loader2 className="w-6 h-6 text-orange-500 animate-spin" />
+                    <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
                     <p className="text-sm text-gray-500">Uploading…</p>
                   </>
                 ) : (
                   <>
                     <ImagePlus className="w-7 h-7 text-gray-400" />
                     <p className="text-sm text-gray-500">
-                      <span className="font-medium text-orange-600">Click to upload</span> or drag & drop
+                      <span className="font-medium text-blue-600">Click to upload</span> or drag & drop
                     </p>
                     <p className="text-xs text-gray-400">JPG, PNG, WEBP, GIF · Max 5 MB</p>
                   </>
@@ -216,7 +226,7 @@ export default function PostForm({ post }: Props) {
                 type="button"
                 onClick={() => set("slug", slugify(form.title))}
                 title="Generate from title"
-                className="flex-shrink-0 flex items-center px-3 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:border-orange-400 hover:text-orange-600 transition-colors"
+                className="flex-shrink-0 flex items-center px-3 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:border-blue-400 hover:text-blue-600 transition-colors"
               >
                 <Wand2 className="w-4 h-4" />
               </button>
@@ -268,23 +278,13 @@ export default function PostForm({ post }: Props) {
             <p className="text-xs text-gray-400 mt-1">Comma-separated</p>
           </div>
 
-          {/* Published toggle */}
-          <div className="flex items-center gap-3 py-1">
-            <button
-              type="button"
-              onClick={() => set("published", !form.published)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                form.published ? "bg-green-500" : "bg-gray-300"
-              }`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${form.published ? "translate-x-6" : "translate-x-1"}`} />
-            </button>
-            <span className="text-sm font-medium">
-              {form.published
-                ? <span className="text-green-700">Published</span>
-                : <span className="text-gray-500">Draft</span>}
-            </span>
-          </div>
+          {/* Visibility: draft / publish now / schedule */}
+          <PublishControl
+            mode={publishMode}
+            scheduleInput={scheduleInput}
+            onModeChange={setPublishMode}
+            onScheduleChange={setScheduleInput}
+          />
         </div>
 
         {/* ── RIGHT: Content + Preview ── */}
@@ -294,7 +294,7 @@ export default function PostForm({ post }: Props) {
             <button
               type="button"
               onClick={() => setPreview((p) => !p)}
-              className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-orange-600 border border-gray-200 hover:border-orange-300 rounded-lg px-3 py-1.5 transition-colors"
+              className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-blue-600 border border-gray-200 hover:border-blue-300 rounded-lg px-3 py-1.5 transition-colors"
             >
               {preview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               {preview ? "Edit" : "Preview"}
@@ -327,16 +327,16 @@ export default function PostForm({ post }: Props) {
         <button
           type="submit"
           disabled={loading || uploading}
-          className="flex items-center gap-2 bg-orange-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-orange-700 disabled:opacity-60 transition-colors"
+          className="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors"
         >
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
           {loading
             ? isEdit ? "Saving…" : "Publishing…"
-            : isEdit ? "Save Changes" : form.published ? "Publish Post" : "Save as Draft"}
+            : publishMode === "schedule" ? "Schedule post" : isEdit ? "Save changes" : publishMode === "now" ? "Publish post" : "Save as draft"}
         </button>
         <button
           type="button"
-          onClick={() => router.push("/admin")}
+          onClick={() => router.push("/admin/posts")}
           className="px-5 py-3 rounded-xl text-sm font-medium text-gray-600 border border-gray-200 hover:border-gray-300 transition-colors"
         >
           Cancel

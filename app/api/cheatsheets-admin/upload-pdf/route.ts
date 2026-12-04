@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { requireApiRole } from "@/lib/admin-auth";
 
 const MAX_PDF_SIZE = 20 * 1024 * 1024; // 20 MB
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -12,7 +12,8 @@ const ALLOWED_IMAGE_TYPES: Record<string, string> = {
 };
 
 export async function POST(request: NextRequest) {
-  if (!(await isAdminAuthenticated())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
 
   const formData = await request.formData();
   const file = formData.get("file") as File | null;

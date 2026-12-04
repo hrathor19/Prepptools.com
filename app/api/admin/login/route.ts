@@ -3,6 +3,7 @@ import { getAdminClient } from "@/lib/supabase";
 import { issueAdminToken } from "@/lib/admin-auth";
 import { verifyPassword, hashPassword } from "@/lib/password-hash";
 import { rateLimitByIp } from "@/lib/rate-limit";
+import { logAudit } from "@/lib/admin-audit";
 
 export async function POST(request: NextRequest) {
   if (!rateLimitByIp(request, "admin-login", 5, 15 * 60 * 1000)) {
@@ -30,6 +31,7 @@ export async function POST(request: NextRequest) {
 
     const { valid, needsRehash } = verifyPassword(password, data.password_hash);
     if (!valid) {
+      await logAudit(request, "Unknown", { action: "sign_in_failed", entity: "session", summary: "Failed password sign-in attempt" });
       return NextResponse.json({ error: "Invalid password" }, { status: 401 });
     }
 
@@ -42,7 +44,9 @@ export async function POST(request: NextRequest) {
         .eq("id", 1);
     }
 
-    const token = await issueAdminToken();
+    // The password login is the owner's (admin_credentials row 1).
+    const token = await issueAdminToken("admin");
+    await logAudit(request, { role: "admin" }, { action: "signed_in", entity: "session", summary: "Signed in with password" });
     const response = NextResponse.json({ ok: true });
     response.cookies.set("admin_token", token, {
       httpOnly: true,

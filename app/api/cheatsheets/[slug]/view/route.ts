@@ -37,6 +37,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       .select("id")
       .eq("user_id", user.id)
       .eq("cheatsheet_id", sheet.id)
+      .eq("status", "completed")
       .maybeSingle();
 
     if (!purchase) return NextResponse.json({ error: "Purchase required" }, { status: 403 });

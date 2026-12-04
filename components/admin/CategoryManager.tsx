@@ -90,20 +90,20 @@ export default function CategoryManager({
       )}
 
       {/* Add new category */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5">
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">Add New Category</h2>
+      <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+        <h2 className="text-sm font-semibold text-gray-900 mb-3">Add a category</h2>
         <div className="flex gap-2">
           <input
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAdd()}
             placeholder="e.g. Data Science"
-            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-orange-400"
+            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           />
           <button
             onClick={handleAdd}
             disabled={adding || !newName.trim()}
-            className="flex items-center gap-1.5 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
           >
             {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             Add
@@ -112,9 +112,9 @@ export default function CategoryManager({
       </div>
 
       {/* Category list */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
         <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-gray-700">All Categories</h2>
+          <h2 className="text-sm font-semibold text-gray-900">All categories</h2>
           <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
             {categories.length}
           </span>
@@ -140,7 +140,7 @@ export default function CategoryManager({
                         if (e.key === "Escape") cancelEdit();
                       }}
                       autoFocus
-                      className="flex-1 border border-orange-400 rounded-lg px-3 py-1.5 text-sm text-gray-900 focus:outline-none"
+                      className="flex-1 border border-blue-500 rounded-lg px-3 py-1.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     />
                     <button
                       onClick={() => handleSave(cat.id)}
@@ -163,11 +163,11 @@ export default function CategoryManager({
                 ) : (
                   <>
                     <span className="flex-1 text-sm text-gray-800">{cat.name}</span>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                       <button
                         onClick={() => startEdit(cat)}
-                        className="p-1.5 text-gray-400 hover:text-orange-500 hover:bg-orange-50 rounded-lg transition-colors"
-                        title="Rename"
+                        className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        title="Rename" aria-label={`Rename ${cat.name}`}
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -176,6 +176,7 @@ export default function CategoryManager({
                         disabled={deletingId === cat.id}
                         className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
                         title="Delete"
+                        aria-label={`Delete ${cat.name}`}
                       >
                         {deletingId === cat.id
                           ? <Loader2 className="w-3.5 h-3.5 animate-spin" />

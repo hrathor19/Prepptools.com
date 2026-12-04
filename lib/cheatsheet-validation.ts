@@ -1,3 +1,5 @@
+import { parsePublishAt } from "./schedule";
+
 export type CheatsheetInput = {
   title: string;
   description: string;
@@ -11,6 +13,8 @@ export type CheatsheetInput = {
   pages: number;
   isPublished: boolean;
   isFree: boolean;
+  /** Future ISO time to auto-publish at, or null. */
+  publishAt: string | null;
 };
 
 type ParseResult = { ok: true; data: CheatsheetInput } | { ok: false; error: string };
@@ -54,6 +58,8 @@ export function parseCheatsheetInput(body: Record<string, unknown>): ParseResult
     pages = parsed;
   }
 
+  const publishAt = parsePublishAt(body.publishAt);
+
   return {
     ok: true,
     data: {
@@ -67,8 +73,29 @@ export function parseCheatsheetInput(body: Record<string, unknown>): ParseResult
       previewImageUrl: typeof body.previewImageUrl === "string" ? body.previewImageUrl : null,
       pdfPath,
       pages,
-      isPublished: !!body.isPublished,
+      // A scheduled course stays a draft until its publish time.
+      isPublished: publishAt ? false : !!body.isPublished,
       isFree,
+      publishAt,
     },
+  };
+}
+
+/** Maps validated input to a cheatsheets row (without slug). */
+export function courseRow(input: CheatsheetInput) {
+  return {
+    title: input.title,
+    description: input.description,
+    long_description: input.longDescription,
+    price: input.price,
+    original_price: input.originalPrice,
+    category: input.category,
+    tags: input.tags,
+    preview_image_url: input.previewImageUrl,
+    pdf_path: input.pdfPath,
+    pages: input.pages,
+    is_published: input.isPublished,
+    is_free: input.isFree,
+    publish_at: input.publishAt,
   };
 }

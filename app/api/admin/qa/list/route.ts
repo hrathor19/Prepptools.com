@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { requireApiRole } from "@/lib/admin-auth";
 
 export async function GET() {
-  if (!(await isAdminAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
   try {
     const supabase = getAdminClient();
     const { data, error } = await supabase

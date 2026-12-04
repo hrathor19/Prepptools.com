@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminClient } from "@/lib/supabase";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { parseCheatsheetInput } from "@/lib/cheatsheet-validation";
+import { requireApiRole } from "@/lib/admin-auth";
+import { logAudit } from "@/lib/admin-audit";
+import { courseRow, parseCheatsheetInput } from "@/lib/cheatsheet-validation";
+import { withOptionalColumns } from "@/lib/schedule";
 
 export async function GET() {
-  if (!(await isAdminAuthenticated())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
   const admin = getAdminClient();
   const { data, error } = await admin
     .from("cheatsheets")
@@ -15,7 +19,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  if (!(await isAdminAuthenticated())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
 
   const body = await request.json();
   const parsed = parseCheatsheetInput(body);
@@ -24,25 +29,15 @@ export async function POST(request: NextRequest) {
 
   const slug = input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
   const admin = getAdminClient();
-  const { data, error } = await admin
-    .from("cheatsheets")
-    .insert({
-      slug,
-      title: input.title,
-      description: input.description,
-      long_description: input.longDescription,
-      price: input.price,
-      original_price: input.originalPrice,
-      category: input.category,
-      tags: input.tags,
-      preview_image_url: input.previewImageUrl,
-      pdf_path: input.pdfPath,
-      pages: input.pages,
-      is_published: input.isPublished,
-      is_free: input.isFree,
-    })
-    .select("id, slug")
-    .single();
+  const { data, error } = await withOptionalColumns({ slug, ...courseRow(input) }, ["publish_at"], (r) =>
+    admin.from("cheatsheets").insert(r).select("id, slug").single(),
+  );
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  await logAudit(request, auth, {
+    action: "created", entity: "course", entityId: data.id,
+    summary: `Created course “${input.title}”${input.isPublished ? " (published)" : input.publishAt ? " (scheduled)" : " (draft)"}`,
+  });
+  revalidatePath("/courses", "layout");
   return NextResponse.json(data);
 }

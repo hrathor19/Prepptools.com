@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { requireApiRole } from "@/lib/admin-auth";
 
 const BUCKET = "blog-covers";
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 export async function POST(request: NextRequest) {
-  if (!(await isAdminAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
 
   const formData = await request.formData();
   const file = formData.get("file") as File | null;

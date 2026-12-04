@@ -39,6 +39,7 @@ export async function GET(
       .select("id")
       .eq("user_id", user.id)
       .eq("cheatsheet_id", sheet.id)
+      .eq("status", "completed")
       .maybeSingle();
     canRate = !!purchase;
   }
@@ -90,6 +91,7 @@ export async function POST(
       .select("id")
       .eq("user_id", user.id)
       .eq("cheatsheet_id", sheet.id)
+      .eq("status", "completed")
       .maybeSingle();
     canRate = !!purchase;
   }

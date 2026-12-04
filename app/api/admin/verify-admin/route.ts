@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { issueAdminToken } from "@/lib/admin-auth";
+import { issueAdminToken, roleForEmail } from "@/lib/admin-auth";
+import { logAudit } from "@/lib/admin-audit";
+import { rateLimitByIp } from "@/lib/rate-limit";
 
-// Add more emails here or set ADMIN_ALLOWED_EMAILS="a@gmail.com,b@gmail.com" in .env
-const ALLOWED_ADMINS = (process.env.ADMIN_ALLOWED_EMAILS ?? "hrathor19@gmail.com")
-  .split(",")
-  .map((e) => e.trim().toLowerCase());
-
+// Owners: ADMIN_ALLOWED_EMAILS env. Editors: added on /admin/team (admin_team table).
 export async function POST(request: NextRequest) {
-  const { access_token } = await request.json();
+  if (!rateLimitByIp(request, "admin-verify", 10, 15 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+  }
+
+  const { access_token } = await request.json().catch(() => ({}));
   if (!access_token) return NextResponse.json({ error: "Missing token" }, { status: 400 });
 
   const client = createClient(
@@ -19,18 +21,23 @@ export async function POST(request: NextRequest) {
   const { data: { user }, error } = await client.auth.getUser(access_token);
   if (error || !user?.email) return NextResponse.json({ error: "Invalid token" }, { status: 401 });
 
-  if (!ALLOWED_ADMINS.includes(user.email.toLowerCase())) {
+  const role = await roleForEmail(user.email);
+  if (!role) {
     return NextResponse.json({ error: "Not authorized", code: "unauthorized" }, { status: 403 });
   }
 
   let token: string;
   try {
-    token = await issueAdminToken();
+    token = await issueAdminToken(role, user.email);
   } catch {
     return NextResponse.json({ error: "Server misconfigured: ADMIN_SECRET not set" }, { status: 500 });
   }
 
-  const response = NextResponse.json({ ok: true });
+  await logAudit(request, { role, email: user.email.toLowerCase() }, {
+    action: "signed_in", entity: "session", summary: `Signed in with Google as ${role}`,
+  });
+
+  const response = NextResponse.json({ ok: true, role });
   response.cookies.set("admin_token", token, {
     httpOnly: true,
     sameSite: "lax",

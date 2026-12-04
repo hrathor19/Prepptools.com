@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminClient } from "@/lib/supabase";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { parseCheatsheetInput } from "@/lib/cheatsheet-validation";
+import { requireApiRole } from "@/lib/admin-auth";
+import { logAudit } from "@/lib/admin-audit";
+import { courseRow, parseCheatsheetInput } from "@/lib/cheatsheet-validation";
+import { withOptionalColumns } from "@/lib/schedule";
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdminAuthenticated())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
   const { id } = await params;
 
   const body = await request.json();
@@ -13,35 +17,32 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const input = parsed.data;
 
   const admin = getAdminClient();
-  const { error } = await admin
-    .from("cheatsheets")
-    .update({
-      title: input.title,
-      description: input.description,
-      long_description: input.longDescription,
-      price: input.price,
-      original_price: input.originalPrice,
-      category: input.category,
-      tags: input.tags,
-      preview_image_url: input.previewImageUrl,
-      pdf_path: input.pdfPath,
-      pages: input.pages,
-      is_published: input.isPublished,
-      is_free: input.isFree,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+  const { data: before } = await admin.from("cheatsheets").select("is_published, price").eq("id", id).maybeSingle();
+  const { error } = await withOptionalColumns(
+    { ...courseRow(input), updated_at: new Date().toISOString() },
+    ["publish_at"],
+    (r) => admin.from("cheatsheets").update(r).eq("id", id),
+  );
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  const action = !before?.is_published && input.isPublished ? "published" : before?.is_published && !input.isPublished ? "unpublished" : "updated";
+  const priceNote = before && before.price !== input.price ? ` · price ₹${before.price / 100} → ₹${input.price / 100}` : "";
+  await logAudit(request, auth, {
+    action, entity: "course", entityId: id,
+    summary: `${action[0].toUpperCase() + action.slice(1)} course “${input.title}”${priceNote}${input.publishAt ? ` (scheduled for ${input.publishAt})` : ""}`,
+  });
+  revalidatePath("/courses", "layout");
   return NextResponse.json({ success: true });
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdminAuthenticated())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
   const { id } = await params;
   const admin = getAdminClient();
 
   // Get pdf_path first to delete from storage
-  const { data: sheet } = await admin.from("cheatsheets").select("pdf_path, preview_image_url").eq("id", id).single();
+  const { data: sheet } = await admin.from("cheatsheets").select("title, pdf_path, preview_image_url").eq("id", id).single();
 
   if (sheet?.pdf_path) {
     await admin.storage.from("cheatsheets").remove([sheet.pdf_path]);
@@ -49,5 +50,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   const { error } = await admin.from("cheatsheets").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  await logAudit(request, auth, { action: "deleted", entity: "course", entityId: id, summary: `Deleted course “${sheet?.title ?? id}” and its PDF` });
+  revalidatePath("/courses", "layout");
   return NextResponse.json({ success: true });
 }

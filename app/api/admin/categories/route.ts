@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { requireApiRole } from "@/lib/admin-auth";
+import { logAudit } from "@/lib/admin-audit";
 
 // Public — used by CheatsheetForm to populate the dropdown
 export async function GET() {
@@ -14,7 +15,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  if (!(await isAdminAuthenticated())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
   const { name } = await request.json();
   if (!name?.trim()) return NextResponse.json({ error: "Name is required" }, { status: 400 });
   const admin = getAdminClient();
@@ -24,5 +26,6 @@ export async function POST(request: NextRequest) {
     .select("id, name")
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  await logAudit(request, auth, { action: "created", entity: "category", entityId: data.id, summary: `Created category “${data.name}”` });
   return NextResponse.json(data);
 }

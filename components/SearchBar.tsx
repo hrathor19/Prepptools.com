@@ -24,6 +24,7 @@ import { searchTools, categories } from "@/lib/tools-data";
 import type { Tool } from "@/lib/tools-data";
 import Link from "next/link";
 import StarRating from "@/components/cheatsheets/StarRating";
+import { track } from "@/lib/track";
 
 type CourseResult = {
   id: string;
@@ -133,6 +134,15 @@ const iconMap: Record<string, React.ReactNode> = {
 // `courses` prop.
 const EMPTY_COURSES: CourseResult[] = [];
 
+// Search terms already reported this page session (de-dupes analytics beacons).
+const trackedQueries = new Set<string>();
+function trackSearch(query: string, results: number) {
+  const q = query.trim().toLowerCase();
+  if (q.length < 3 || trackedQueries.has(q)) return;
+  trackedQueries.add(q);
+  track("search", { ref: q, results });
+}
+
 function ToolIcon({ tool }: { tool: Tool }) {
   const category = categories.find((c) => c.id === tool.category);
   return (
@@ -162,6 +172,7 @@ export default function SearchBar({
 
   useEffect(() => {
     if (query.trim().length < 2) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clears results when the query is too short
       setResults([]);
       setCourseResults([]);
       setOpen(false);
@@ -186,6 +197,15 @@ export default function SearchBar({
     setOpen(true);
   }, [query, courses]);
 
+  // Report a search once the user pauses typing. Only side effect is a beacon,
+  // no state is set here, so this can't loop.
+  const shownCount = results.length + courseResults.length;
+  useEffect(() => {
+    if (query.trim().length < 3) return;
+    const t = setTimeout(() => trackSearch(query, shownCount), 1500);
+    return () => clearTimeout(t);
+  }, [query, shownCount]);
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -199,6 +219,7 @@ export default function SearchBar({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (query.trim()) {
+      trackSearch(query, shownCount);
       router.push(`/tools?q=${encodeURIComponent(query.trim())}`);
       setOpen(false);
     }
@@ -250,7 +271,7 @@ export default function SearchBar({
                   <Link
                     key={tool.slug}
                     href={`/tools/${tool.slug}`}
-                    onClick={() => { setOpen(false); setQuery(""); }}
+                    onClick={() => { trackSearch(query, shownCount); setOpen(false); setQuery(""); }}
                     className="flex items-center gap-3 px-3 py-2.5 hover:bg-blue-50 dark:hover:bg-gray-700/60 transition-colors group"
                   >
                     <ToolIcon tool={tool} />
@@ -284,7 +305,7 @@ export default function SearchBar({
                 <Link
                   key={course.id}
                   href={`/courses/${course.slug}`}
-                  onClick={() => { setOpen(false); setQuery(""); }}
+                  onClick={() => { trackSearch(query, shownCount); setOpen(false); setQuery(""); }}
                   className="flex items-center gap-4 px-3 py-3 hover:bg-purple-50 dark:hover:bg-gray-700/60 transition-colors group"
                 >
                   <div className="flex-shrink-0 w-[100px] h-[62px] rounded-lg overflow-hidden bg-purple-50 dark:bg-purple-900/30 flex items-center justify-center">

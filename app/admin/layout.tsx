@@ -1,13 +1,10 @@
 export const metadata = {
   title: { default: "Admin", template: "%s | Admin" },
+  robots: { index: false, follow: false },
 };
 
+// Login and OAuth callback render full-screen on their own; every other
+// admin page gets the sidebar shell from app/admin/(panel)/layout.tsx.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {children}
-      </main>
-    </div>
-  );
+  return children;
 }

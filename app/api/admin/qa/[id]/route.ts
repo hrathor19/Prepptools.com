@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { requireApiRole } from "@/lib/admin-auth";
+import { logAudit } from "@/lib/admin-audit";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdminAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await params;
     const { answer } = await request.json();
@@ -18,6 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       .update({ answer: answer.trim(), is_answered: true, answered_at: new Date().toISOString() })
       .eq("id", id);
     if (error) throw error;
+    await logAudit(request, auth, { action: "answered", entity: "question", entityId: id, summary: `Answered question #${id}` });
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("admin/qa answer error:", err);
@@ -26,14 +27,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdminAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireApiRole();
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await params;
     const supabase = getAdminClient();
     const { error } = await supabase.from("questions").delete().eq("id", id);
     if (error) throw error;
+    await logAudit(request, auth, { action: "deleted", entity: "question", entityId: id, summary: `Deleted question #${id}` });
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("admin/qa delete error:", err);

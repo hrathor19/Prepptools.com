@@ -6,6 +6,8 @@ import ThemeProvider from "@/components/ThemeProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import ThemeToggle from "@/components/ThemeToggle";
 import TopLoadingBar from "@/components/TopLoadingBar";
+import HideOnAdmin from "@/components/HideOnAdmin";
+import AnalyticsTracker from "@/components/AnalyticsTracker";
 
 const BASE_URL = "https://www.prepptools.com";
 
@@ -97,10 +99,13 @@ export default function RootLayout({
         <TopLoadingBar />
         <AuthProvider>
           <ThemeProvider>
-            <Header />
+            <HideOnAdmin><Header /></HideOnAdmin>
             <main className="flex-1">{children}</main>
-            <Footer />
-            <ThemeToggle />
+            <HideOnAdmin>
+              <Footer />
+              <ThemeToggle />
+              <AnalyticsTracker />
+            </HideOnAdmin>
           </ThemeProvider>
         </AuthProvider>
       </body>
