@@ -366,9 +366,9 @@ const base_toolDescriptions: Record<string, { howItWorks: string; whyUse: string
   },
   "currency-converter": {
     howItWorks:
-      "Select the source currency and target currency, enter the amount, and instantly see the converted value using live exchange rates fetched from a public API. Supports 30+ major world currencies including USD, EUR, INR, GBP, JPY, and AED.",
+      "Select the source currency and target currency, enter the amount, and instantly see the converted value using the European Central Bank's daily reference rates (updated once each working day). Supports 30+ major world currencies including USD, EUR, INR, GBP, JPY, and AED.",
     whyUse:
-      "Used by travelers, freelancers receiving international payments, importers, exporters, and forex traders. One of the most searched free online currency converter tools globally.",
+      "Used by travellers, freelancers receiving international payments, shoppers comparing prices abroad, and small businesses estimating invoices. For trading, use a live market feed instead. One of the most searched free online currency converter tools globally.",
   },
   "salary-calculator": {
     howItWorks:
@@ -456,7 +456,7 @@ const base_toolDescriptions: Record<string, { howItWorks: string; whyUse: string
   },
   "ip-lookup": {
     howItWorks:
-      "The tool automatically detects your public IP address via an API call and displays your IP along with the associated country, city, region, ISP (Internet Service Provider), and approximate coordinates.",
+      "The tool shows the public IP address your connection uses, plus its approximate country, region, city, postal code, timezone and coordinates. The location comes from our hosting network\'s IP data — no third-party lookup service is called, and your IP is not stored.",
     whyUse:
       "Used to verify VPN connections, troubleshoot network issues, check geo-restrictions, and confirm that a proxy is working. Also used by webmasters to understand their own server's IP visibility.",
   },

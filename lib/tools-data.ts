@@ -679,7 +679,7 @@ const baseTools: Tool[] = [
   {
     slug: "currency-converter",
     name: "Currency Converter",
-    description: "Convert amounts between 30+ world currencies using live exchange rates.",
+    description: "Convert between 30+ world currencies using the European Central Bank's daily reference rates.",
     category: "finance",
     icon: "DollarSign",
     featured: true,
@@ -809,7 +809,7 @@ const baseTools: Tool[] = [
   {
     slug: "ip-lookup",
     name: "IP Address Lookup",
-    description: "Find your public IP address and see its country, city, and ISP info.",
+    description: "Find your public IP address and see its approximate country, region, city and timezone.",
     category: "developer",
     icon: "Globe",
     tags: ["ip lookup", "my ip address", "ip location", "what is my ip"],

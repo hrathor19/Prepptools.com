@@ -148,7 +148,7 @@ export default function CurrencyConverter() {
 
           {lastUpdated && (
             <p className="text-xs text-gray-400 text-right">
-              Rates last updated: {lastUpdated} · Source: Frankfurter API (ECB)
+              European Central Bank reference rates for {lastUpdated} · updated once each working day
             </p>
           )}
         </>

@@ -1,75 +1,75 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClientIp, rateLimitByIp } from "@/lib/rate-limit";
 
-function isPrivateIP(ip: string) {
-  return (
-    ip === "unknown" ||
-    ip === "::1" ||
-    ip === "127.0.0.1" ||
-    ip.startsWith("192.168.") ||
-    ip.startsWith("10.") ||
-    ip.startsWith("172.16.") ||
-    ip.startsWith("172.17.") ||
-    ip.startsWith("172.18.") ||
-    ip.startsWith("172.19.") ||
-    ip.startsWith("172.2") ||
-    ip.startsWith("172.30.") ||
-    ip.startsWith("172.31.") ||
-    ip.startsWith("::ffff:127.") ||
-    ip.startsWith("fc") ||
-    ip.startsWith("fd")
-  );
-}
+export const dynamic = "force-dynamic";
+
+/**
+ * The visitor's IP and approximate location, from the geolocation headers
+ * Vercel adds to every request. No third-party lookup service is called, so
+ * there are no usage limits or commercial-use terms to worry about, and the
+ * IP never leaves our infrastructure.
+ *
+ * Docs: https://vercel.com/docs/headers/request-headers
+ */
+const header = (req: NextRequest, name: string) => {
+  const v = req.headers.get(name);
+  if (!v) return null;
+  try {
+    return decodeURIComponent(v); // city names are URL-encoded (e.g. "S%C3%A3o%20Paulo")
+  } catch {
+    return v;
+  }
+};
+
+const countryName = (code: string) => {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
 
 export async function GET(req: NextRequest) {
-  // This route proxies two third-party geo APIs on the caller's behalf, so it
-  // must be rate-limited per-IP to stop it being used as a free bulk lookup
-  // relay against ip-api.com's free-tier quota (45 req/min, shared by our
-  // whole server).
-  if (!rateLimitByIp(req, "ip-lookup", 10, 60 * 1000)) {
+  // Cheap now (no upstream call), but keep a ceiling against scripted abuse.
+  if (!rateLimitByIp(req, "ip-lookup", 30, 60 * 1000)) {
     return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
   }
 
-  // Extract real client IP from headers (works on Vercel, Cloudflare, etc.)
-  let ip = getClientIp(req);
+  const ip = getClientIp(req);
+  const countryCode = header(req, "x-vercel-ip-country");
 
-  // In development the IP is always 127.0.0.1 / ::1.
-  // Fall back to fetching the machine's real public IP from ipify.
-  if (isPrivateIP(ip)) {
-    try {
-      const pub = await fetch("https://api.ipify.org?format=json", { cache: "no-store" });
-      const { ip: publicIp } = await pub.json();
-      ip = publicIp;
-    } catch {
-      // If ipify is unreachable, ip-api will still return a clear error
-    }
-  }
-
-  try {
-    // ip-api.com — free, no API key, no plan restrictions for server-side use
-    const fields = "status,message,country,countryCode,regionName,city,isp,org,lat,lon,timezone,query";
-    const res  = await fetch(
-      `http://ip-api.com/json/${ip}?fields=${fields}`,
-      { cache: "no-store" }
-    );
-    const data = await res.json();
-
-    if (data.status !== "success") {
-      return NextResponse.json({ error: data.message ?? "Lookup failed" }, { status: 502 });
-    }
-
+  // Local development / non-Vercel hosting: no geolocation headers.
+  if (!countryCode) {
     return NextResponse.json({
-      ip:          data.query,
-      country:     data.country,
-      countryCode: data.countryCode,
-      region:      data.regionName,
-      city:        data.city,
-      isp:         data.isp || data.org || "—",
-      timezone:    data.timezone ?? "—",
-      latitude:    data.lat,
-      longitude:   data.lon,
+      ip,
+      location: null,
+      note: "Location details are available on the live site (they come from Vercel's network).",
     });
-  } catch {
-    return NextResponse.json({ error: "Could not reach geo service." }, { status: 503 });
   }
+
+  // Number(null) is 0, so only parse coordinates that are actually present.
+  const coord = (name: string) => {
+    const v = header(req, name);
+    const n = v === null || v.trim() === "" ? NaN : Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const lat = coord("x-vercel-ip-latitude");
+  const lon = coord("x-vercel-ip-longitude");
+
+  return NextResponse.json(
+    {
+      ip,
+      location: {
+        country: countryName(countryCode),
+        countryCode,
+        region: header(req, "x-vercel-ip-country-region"), // ISO 3166-2 code, e.g. "MH"
+        city: header(req, "x-vercel-ip-city"),
+        postalCode: header(req, "x-vercel-ip-postal-code"),
+        timezone: header(req, "x-vercel-ip-timezone"),
+        latitude: lat,
+        longitude: lon,
+      },
+    },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
 }

@@ -30,7 +30,7 @@ const comparisons = [
   {
     slug: "free-currency-converter-tools",
     title: "Best Free Currency Converters",
-    desc: "Live exchange rates, supported currencies, and ease of use compared.",
+    desc: "Exchange rate sources, supported currencies, and ease of use compared.",
     tags: ["Finance", "Currency"],
   },
 ];

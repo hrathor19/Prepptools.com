@@ -44,7 +44,7 @@ const base_faqData: Record<string, FAQ[]> = {
     { q: "Is this free to use?", a: "Yes, completely free with no sign-up. Results are instant and all calculations happen in your browser." },
   ],
   "currency-converter": [
-    { q: "Are the exchange rates live?", a: "Yes. Rates are fetched from a live exchange rate API and updated regularly throughout the day." },
+    { q: "Are the exchange rates live?", a: "They're daily reference rates published by the European Central Bank, updated once each working day (around 4 pm CET). The tool shows the date of the rates it's using. They're ideal for estimates and planning; banks and card networks add their own margin, so the rate you're charged will differ slightly." },
     { q: "How many currencies are supported?", a: "30+ major world currencies including USD, EUR, GBP, INR, JPY, AED, SGD, and more." },
     { q: "Is this currency converter free?", a: "Yes, completely free with no account needed." },
     { q: "Can I convert INR to USD?", a: "Yes. Select INR as the source currency and USD as the target, enter the amount, and get the live converted value." },
@@ -443,10 +443,10 @@ const base_faqData: Record<string, FAQ[]> = {
     { q: "Is this free?", a: "Yes, completely free. Minify or beautify CSS instantly in your browser." },
   ],
   "ip-lookup": [
-    { q: "What information does IP lookup show?", a: "Your public IP address, country, city, region, ISP (Internet Service Provider), organization, timezone, and approximate coordinates (latitude/longitude). This is the information any website can see when you visit it." },
+    { q: "What information does IP lookup show?", a: "Your public IP address and its approximate country, region, city, postal code, timezone and coordinates. It doesn't show your internet provider or your exact address — IP addresses can't reveal that." },
     { q: "Why is my location wrong?", a: "IP geolocation is approximate — accurate to city or region level at best. ISPs assign IP blocks to cities but individual users in suburbs or rural areas may appear in a nearby city." },
     { q: "What is the difference between public and private IP?", a: "Your public IP is assigned by your ISP and visible on the internet. Private IPs (192.168.x.x, 10.x.x.x) are used within your local network. This tool shows your public IP — the one websites see." },
-    { q: "Is this free?", a: "Yes, completely free. Your IP details are fetched and displayed instantly." },
+    { q: "Is this free?", a: "Yes, completely free, with no sign-up. Your IP is shown to you and not stored." },
   ],
   "image-color-picker": [
     { q: "What color formats does it output?", a: "HEX (e.g. #FF5733), RGB (e.g. rgb(255, 87, 51)), and HSL (e.g. hsl(9, 100%, 60%)). Copy any format with one click for use in CSS, design tools, or code." },

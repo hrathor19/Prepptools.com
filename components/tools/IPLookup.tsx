@@ -3,9 +3,14 @@ import { useEffect, useState } from "react";
 import { RefreshCw, Copy, Check } from "lucide-react";
 
 type IPInfo = {
-  ip: string; country: string; countryCode: string;
-  region: string; city: string; isp: string;
-  timezone: string; latitude: number; longitude: number;
+  ip: string;
+  /** null when location headers aren't available (local development). */
+  location: {
+    country: string; countryCode: string;
+    region: string | null; city: string | null; postalCode: string | null;
+    timezone: string | null; latitude: number | null; longitude: number | null;
+  } | null;
+  note?: string;
 };
 
 export default function IPLookup() {
@@ -37,14 +42,15 @@ export default function IPLookup() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  const rows = info ? [
-    { label: "Country",     value: `${info.country} (${info.countryCode})` },
-    { label: "Region",      value: info.region },
-    { label: "City",        value: info.city },
-    { label: "ISP / Org",   value: info.isp },
-    { label: "Timezone",    value: info.timezone },
-    { label: "Coordinates", value: `${info.latitude}, ${info.longitude}` },
-  ] : [];
+  const loc = info?.location;
+  const rows = loc ? [
+    { label: "Country",     value: `${loc.country} (${loc.countryCode})` },
+    { label: "Region",      value: loc.region },
+    { label: "City",        value: loc.city },
+    { label: "Postal code", value: loc.postalCode },
+    { label: "Timezone",    value: loc.timezone },
+    { label: "Coordinates", value: loc.latitude != null && loc.longitude != null ? `${loc.latitude}, ${loc.longitude}` : null },
+  ].filter((r): r is { label: string; value: string } => !!r.value) : [];
 
   return (
     <div className="space-y-5">
@@ -81,7 +87,12 @@ export default function IPLookup() {
             </button>
           </div>
 
+          {info.note && (
+            <p className="text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3">{info.note}</p>
+          )}
+
           {/* Details table */}
+          {rows.length > 0 && (
           <div className="border border-gray-200 rounded-2xl overflow-hidden">
             {rows.map(({ label, value }, i) => (
               <div key={label}
@@ -91,11 +102,12 @@ export default function IPLookup() {
               </div>
             ))}
           </div>
+          )}
         </>
       )}
 
       <p className="text-xs text-gray-400 bg-gray-50 rounded-xl px-4 py-3">
-        Lookup runs on our server — your IP is never stored or logged.
+        Location is approximate (usually accurate to the city) and comes from our hosting network — no third-party lookup service, and we don&apos;t store your IP.
       </p>
     </div>
   );
