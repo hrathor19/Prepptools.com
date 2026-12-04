@@ -18,7 +18,7 @@ function relativeTime(d: Date) {
 export default function EpochConverter() {
   const [ts, setTs] = useState("");
   const [dateInput, setDateInput] = useState("");
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);

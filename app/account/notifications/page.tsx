@@ -92,7 +92,7 @@ export default function NotificationsPage() {
         <div className="text-center py-16">
           <Bell className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
           <p className="text-gray-500 dark:text-gray-400">No notifications yet</p>
-          <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">You'll be notified when someone replies to your Q&A</p>
+          <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">You&apos;ll be notified when someone replies to your Q&A</p>
         </div>
       ) : (
         <div className="space-y-2">

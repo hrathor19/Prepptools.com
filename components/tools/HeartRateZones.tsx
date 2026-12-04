@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Heart } from "lucide-react";
 
 interface Zone {
@@ -26,16 +26,8 @@ const BAR_COLORS = ["bg-blue-400", "bg-green-400", "bg-yellow-400", "bg-orange-4
 export default function HeartRateZones() {
   const [age, setAge] = useState<string>("30");
   const [restingHR, setRestingHR] = useState<string>("");
-  const [maxHR, setMaxHR] = useState<number>(0);
-
-  useEffect(() => {
-    const a = parseInt(age);
-    if (!isNaN(a) && a > 0 && a < 130) {
-      setMaxHR(220 - a);
-    } else {
-      setMaxHR(0);
-    }
-  }, [age]);
+  const ageNum = parseInt(age);
+  const maxHR = !isNaN(ageNum) && ageNum > 0 && ageNum < 130 ? 220 - ageNum : 0;
 
   const rhr = parseInt(restingHR);
   const hasKarvonen = !isNaN(rhr) && rhr > 0 && rhr < 250 && maxHR > 0;

@@ -9,6 +9,7 @@ export function useToolRating(slug: string) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem(key);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after mount (SSR-safe hydration)
       if (stored) setRating(Number(stored));
     } catch {}
   }, [key]);

@@ -60,6 +60,7 @@ export default function WatermarkImage() {
   useEffect(() => {
     if (!files[0]) return;
     const url = URL.createObjectURL(files[0]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs state with an external resource (object URL / file reader)
     setImgSrc(url);
     setResultBlob(null);
     setResultUrl("");

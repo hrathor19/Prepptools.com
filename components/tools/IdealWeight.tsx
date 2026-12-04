@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Scale } from "lucide-react";
 
 type Gender = "male" | "female";
@@ -44,33 +44,28 @@ export default function IdealWeight() {
   const [heightCm, setHeightCm] = useState<string>("170");
   const [heightFt, setHeightFt] = useState<string>("5");
   const [heightIn, setHeightIn] = useState<string>("7");
-  const [results, setResults] = useState<{ name: string; kg: number }[]>([]);
-  const [valid, setValid] = useState(false);
-
-  useEffect(() => {
+  const results = useMemo(() => {
     let totalInches = 0;
     if (unit === "cm") {
       const cm = parseFloat(heightCm);
-      if (isNaN(cm) || cm <= 0 || cm > 300) { setValid(false); setResults([]); return; }
+      if (isNaN(cm) || cm <= 0 || cm > 300) return [];
       totalInches = cmToInches(cm);
     } else {
       const ft = parseInt(heightFt);
       const inches = parseFloat(heightIn);
-      if (isNaN(ft) || isNaN(inches) || ft < 0) { setValid(false); setResults([]); return; }
+      if (isNaN(ft) || isNaN(inches) || ft < 0) return [];
       totalInches = ftInToInches(ft, inches);
     }
 
     const inchesOver5ft = totalInches - 60; // 5ft = 60 inches
-    if (inchesOver5ft < -12) { setValid(false); setResults([]); return; } // too short for formulas
+    if (inchesOver5ft < -12) return []; // too short for formulas
 
-    setValid(true);
-    setResults(
-      FORMULAS.map((f) => ({
-        name: f.name,
-        kg: Math.max(0, parseFloat(f.calc(inchesOver5ft, gender).toFixed(1))),
-      }))
-    );
+    return FORMULAS.map((f) => ({
+      name: f.name,
+      kg: Math.max(0, parseFloat(f.calc(inchesOver5ft, gender).toFixed(1))),
+    }));
   }, [unit, gender, heightCm, heightFt, heightIn]);
+  const valid = results.length > 0;
 
   const weights = results.map((r) => r.kg);
   const average = weights.length ? parseFloat((weights.reduce((a, b) => a + b, 0) / weights.length).toFixed(1)) : 0;

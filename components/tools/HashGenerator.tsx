@@ -23,6 +23,7 @@ export default function HashGenerator() {
 
   useEffect(() => {
     if (!input) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- async hash computation; clears results when input is empty
       setHashes({});
       return;
     }

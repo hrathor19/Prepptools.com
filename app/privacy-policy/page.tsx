@@ -154,7 +154,7 @@ export default function PrivacyPolicyPage() {
 
         <Section title="12. Changes to This Policy">
           <p>
-            We may update this Privacy Policy occasionally. When we do, the "Last updated" date at the top of this page will change. Continued use of {SITE_NAME} after any changes means you accept the updated policy.
+            We may update this Privacy Policy occasionally. When we do, the &quot;Last updated&quot; date at the top of this page will change. Continued use of {SITE_NAME} after any changes means you accept the updated policy.
           </p>
         </Section>
 

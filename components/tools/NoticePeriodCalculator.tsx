@@ -146,7 +146,7 @@ export default function NoticePeriodCalculator() {
         <p>• Your employment contract defines the official notice period</p>
         <p>• Weekends/holidays are usually counted unless your contract says otherwise</p>
         <p>• Both parties can mutually agree to a shorter notice period</p>
-        <p>• Buyout = you pay; "garden leave" = employer asks you to stay home but still pays</p>
+        <p>• Buyout = you pay; &quot;garden leave&quot; = employer asks you to stay home but still pays</p>
       </div>
     </div>
   );

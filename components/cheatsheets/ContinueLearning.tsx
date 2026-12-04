@@ -27,6 +27,7 @@ export default function ContinueLearning({ courses }: { courses: Course[] }) {
       const slugs: string[] = JSON.parse(localStorage.getItem(LS_KEY) ?? "[]");
       const bySlug = Object.fromEntries(courses.map((c) => [c.slug, c]));
       const ordered = slugs.map((s) => bySlug[s]).filter(Boolean) as Course[];
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after mount (SSR-safe hydration)
       setInProgress(ordered);
     } catch { /* ignore */ }
   }, [courses]);

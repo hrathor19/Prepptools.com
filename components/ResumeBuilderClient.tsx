@@ -183,7 +183,7 @@ export default function ResumeBuilderClient() {
 
             {/* Step 1 — Summary */}
             {step === 1 && <>
-              <p className="text-xs text-gray-400 dark:text-gray-500">3–4 sentences: your experience level, top strengths, and what you're looking for.</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">3–4 sentences: your experience level, top strengths, and what you&apos;re looking for.</p>
               <F l="Professional Summary">
                 <textarea
                   className={`${inp} h-44 resize-none`}
@@ -257,7 +257,7 @@ export default function ResumeBuilderClient() {
 
             {/* Step 4 — Skills */}
             {step === 4 && <div className="space-y-5">
-              <p className="text-xs text-gray-400 dark:text-gray-500">Group by category for better ATS parsing (e.g. "Languages: Python, Go, SQL").</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">Group by category for better ATS parsing (e.g. &quot;Languages: Python, Go, SQL&quot;).</p>
               {data.skills.map((s, i) => (
                 <div key={s.id} className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
@@ -313,7 +313,7 @@ export default function ResumeBuilderClient() {
                 <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                   Certifications <span className="font-normal text-gray-400">(optional)</span>
                 </h3>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">One per line, e.g. "AWS Developer Associate, 2023"</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">One per line, e.g. &quot;AWS Developer Associate, 2023&quot;</p>
                 <textarea
                   className={`${inp} h-28 resize-none`}
                   placeholder={"AWS Certified Developer – Associate, 2023\nGoogle Data Analytics Certificate, 2022"}

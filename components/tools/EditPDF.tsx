@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
   MousePointer2, Type, Image as LucideImage, Square, Circle, Minus, ArrowRight,
   Highlighter, Eraser, Pen, PenLine, Search, Undo2, Redo2, Download,
@@ -50,7 +51,7 @@ export default function EditPDF() {
   const [currentPage, setCurrentPage] = useState(1);
   const [thumbUrls, setThumbUrls]     = useState<string[]>([]);
   const [renderCount, setRenderCount] = useState(0);
-  const pdfDocRef  = useRef<any>(null);
+  const pdfDocRef  = useRef<PDFDocumentProxy | null>(null);
   const pageSizes  = useRef<Map<number, { w: number; h: number }>>(new Map());
 
   const [activeTool, setActiveTool] = useState<ToolType>("select");
@@ -194,11 +195,12 @@ export default function EditPDF() {
 
   // ── PAGE RENDERING ─────────────────────────────────────────────────────
   useEffect(() => {
-    if (!pdfDocRef.current || currentPage < 1) return;
+    const pdfDoc = pdfDocRef.current;
+    if (!pdfDoc || currentPage < 1) return;
     let cancelled = false;
     (async () => {
       try {
-        const pdfPage = await pdfDocRef.current.getPage(currentPage);
+        const pdfPage = await pdfDoc.getPage(currentPage);
         if (cancelled) return;
 
         const sidebarW  = 72;

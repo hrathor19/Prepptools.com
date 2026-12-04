@@ -20,6 +20,7 @@ export default function ImageToBase64() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs state with an external resource (object URL / file reader)
     if (!file) { setDataUrl(""); setSnippet(""); setSnippetType(null); return; }
     const reader = new FileReader();
     reader.onload = () => setDataUrl(reader.result as string);

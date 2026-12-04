@@ -12,6 +12,7 @@ export default function FeedbackWidget({ slug }: { slug: string }) {
     try {
       const stored = localStorage.getItem(key);
       if (stored) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after mount (SSR-safe hydration)
         setVote(stored as "up" | "down");
         setSubmitted(true);
       }

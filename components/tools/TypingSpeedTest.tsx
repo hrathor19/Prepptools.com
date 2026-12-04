@@ -76,6 +76,7 @@ export default function TypingSpeedTest() {
     setTimeout(() => inputRef.current?.focus(), 50);
   }, [difficulty, pickText]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- initial reset on mount
   useEffect(() => { reset(difficulty); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Close diff menu on outside click ─────────────────────────────────────

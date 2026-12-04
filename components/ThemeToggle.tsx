@@ -8,6 +8,7 @@ export default function ThemeToggle() {
   const [phase, setPhase] = useState<"idle" | "out" | "in">("idle");
   const [mounted, setMounted] = useState(false);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- mount flag to avoid hydration mismatch
   useEffect(() => { setMounted(true); }, []);
 
   const handleClick = () => {

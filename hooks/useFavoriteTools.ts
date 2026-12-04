@@ -10,6 +10,7 @@ export function useFavoriteTools() {
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after mount (SSR-safe hydration)
       if (stored) setFavorites(JSON.parse(stored));
     } catch {}
   }, []);

@@ -13,6 +13,7 @@ export default function SaveBlogButton({ slug }: { slug: string }) {
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets/loads state when auth or fetch status changes
     if (!user) { setChecked(true); return; }
     const client = getAuthClient();
     client

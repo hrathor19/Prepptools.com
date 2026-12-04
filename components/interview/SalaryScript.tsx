@@ -98,7 +98,7 @@ I'm very keen to join the team and I want to make this work. Is there flexibilit
           </div>
           <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed whitespace-pre-line">{script}</p>
           <p className="text-xs text-gray-400 dark:text-gray-500 mt-4 pt-3 border-t border-gray-200 dark:border-gray-600">
-            Tip: Deliver this conversationally — don't read it word for word. Pause after the ask and let the silence work for you.
+            Tip: Deliver this conversationally — don&apos;t read it word for word. Pause after the ask and let the silence work for you.
           </p>
         </div>
       )}

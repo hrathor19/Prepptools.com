@@ -22,6 +22,7 @@ export function useRecentTools() {
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after mount (SSR-safe hydration)
       if (stored) setSlugs(JSON.parse(stored));
     } catch {
       // ignore

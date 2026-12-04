@@ -11,12 +11,12 @@ import SalaryScript from "@/components/interview/SalaryScript";
 
 export const metadata: Metadata = {
   title: "Interview Prep Hub — Free Interview Questions & STAR Builder",
-  description: "Free interview preparation: 340+ role-specific questions with sample answers, STAR answer builder, and salary negotiation script generator. No sign-up required.",
+  description: "Free interview preparation: 410+ role-specific questions with sample answers, STAR answer builder, and salary negotiation script generator. No sign-up required.",
   keywords: ["interview questions", "interview preparation", "STAR method", "salary negotiation", "software engineer interview", "HR interview questions", "free interview prep"],
   alternates: { canonical: "https://www.prepptools.com/interview-prep" },
   openGraph: {
     title: "Interview Prep Hub — Free Interview Questions & STAR Builder",
-    description: "340+ role-specific interview questions, STAR answer builder, and salary negotiation scripts. Free, no sign-up.",
+    description: "410+ role-specific interview questions, STAR answer builder, and salary negotiation scripts. Free, no sign-up.",
     url: "https://www.prepptools.com/interview-prep",
   },
 };
@@ -31,8 +31,8 @@ const jsonLd = {
 };
 
 const heroStats = [
-  { value: "340+", label: "Questions" },
-  { value: "34",   label: "Job Roles" },
+  { value: "410+", label: "Questions" },
+  { value: "41",   label: "Job Roles" },
   { value: "7",    label: "Domains" },
   { value: "Free", label: "No sign-up" },
 ];
@@ -44,7 +44,7 @@ const steps = [
     color: "text-blue-600 dark:text-blue-400",
     bg: "bg-blue-50 dark:bg-blue-900/30",
     title: "Choose Your Role",
-    desc: "14 roles across Technology, Business, Data & Design",
+    desc: "41 roles across AI, Technology, Business, Data & Design",
   },
   {
     icon: <BookOpen className="w-5 h-5" />,
@@ -164,7 +164,7 @@ export default function InterviewPrepPage() {
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
           <div className="inline-flex items-center gap-2 bg-white/15 text-white/90 border border-white/20 px-4 py-1.5 rounded-full text-sm font-medium mb-6 backdrop-blur-sm">
             <Briefcase className="w-3.5 h-3.5" />
-            Free Interview Prep · 14 Roles · No Sign-up Required
+            Free Interview Prep · 41 Roles · No Sign-up Required
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white mb-5 leading-tight max-w-3xl">
@@ -175,7 +175,7 @@ export default function InterviewPrepPage() {
           </h1>
 
           <p className="text-blue-100/80 text-lg max-w-2xl mb-10 leading-relaxed">
-            140+ role-specific questions with expert tips, a STAR answer builder, and a salary negotiation script generator — everything in one place, completely free.
+            410+ role-specific questions with expert tips, a STAR answer builder, and a salary negotiation script generator — everything in one place, completely free.
           </p>
 
           <div className="flex flex-wrap gap-x-10 gap-y-5">

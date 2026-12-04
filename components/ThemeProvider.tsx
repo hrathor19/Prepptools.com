@@ -19,6 +19,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     const stored = localStorage.getItem("theme") as Theme | null;
     const initial = stored ?? "light";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after mount (SSR-safe hydration)
     setTheme(initial);
     document.documentElement.classList.toggle("dark", initial === "dark");
   }, []);

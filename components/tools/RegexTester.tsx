@@ -33,15 +33,15 @@ export default function RegexTester() {
     if (!regex || !testString) return [];
     const results: Match[] = [];
     let m: RegExpExecArray | null;
-    regex.lastIndex = 0;
-    while ((m = regex.exec(testString)) !== null) {
+    const re = new RegExp(regex.source, regex.flags);
+    while ((m = re.exec(testString)) !== null) {
       results.push({
         index: m.index,
         text: m[0],
         groups: m.slice(1),
       });
       if (!flags.g) break;
-      if (m[0].length === 0) regex.lastIndex++;
+      if (m[0].length === 0) re.lastIndex++;
     }
     return results;
   }, [regex, testString, flags.g]);

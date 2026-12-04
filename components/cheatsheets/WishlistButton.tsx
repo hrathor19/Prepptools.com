@@ -25,6 +25,7 @@ export default function WishlistButton({
 
   useEffect(() => {
     if (authLoading) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets/loads state when auth or fetch status changes
     if (!user) { setChecking(false); return; }
 
     getToken().then((token) => {

@@ -44,6 +44,7 @@ export default function ColorConverter() {
   const [b, setB] = useState(rgb?.b ?? 0);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keeps RGB inputs in sync with the hex input
     if (rgb) { setR(rgb.r); setG(rgb.g); setB(rgb.b); }
   }, [hex]);
 

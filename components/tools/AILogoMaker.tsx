@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Download, Shuffle } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -259,11 +259,7 @@ const SHAPE_ICONS: Array<{ key: Shape; label: string; d: string }> = [
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function AILogoMaker() {
   const [cfg, setCfg] = useState<Config>({ ...DEFAULT });
-  const [svg, setSvg] = useState<string>(() => makeSVG({ ...DEFAULT, brand: "Brand" }));
-
-  useEffect(() => {
-    setSvg(makeSVG({ ...cfg, brand: cfg.brand.trim() || "Brand" }));
-  }, [cfg]);
+  const svg = useMemo(() => makeSVG({ ...cfg, brand: cfg.brand.trim() || "Brand" }), [cfg]);
 
   function update(partial: Partial<Config>) {
     setCfg(prev => ({ ...prev, ...partial }));

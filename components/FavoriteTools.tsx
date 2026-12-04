@@ -14,6 +14,7 @@ export default function FavoriteTools() {
   const [fetching, setFetching] = useState(true);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets/loads state when auth or fetch status changes
     if (!user) { setFetching(false); return; }
 
     const client = getAuthClient();

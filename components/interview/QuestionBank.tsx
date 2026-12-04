@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import {
   ChevronDown, Lightbulb, MessageSquare, Search,
   Code2, LayoutDashboard, Megaphone, Users, BarChart2,
@@ -9,6 +9,7 @@ import {
   Globe, Layers, Smartphone, Bug, Cloud, Headphones,
   Calendar, Gauge, UserCheck, Briefcase, RefreshCw,
   Wallet, PenLine, Share2, UserPlus, GraduationCap, Truck,
+  Sparkles, MessageSquareText, Database, Server, Activity, Bot, Infinity as InfinityIcon, Star,
 } from "lucide-react";
 import { roles } from "@/lib/interview-data";
 
@@ -47,10 +48,18 @@ const roleIconMap: Record<string, React.ReactNode> = {
   "teacher-trainer":        <GraduationCap   className="w-4 h-4" />,
   "supply-chain":           <Truck           className="w-4 h-4" />,
   "consultant":             <Lightbulb       className="w-4 h-4" />,
+  "ai-engineer":            <Sparkles        className="w-4 h-4" />,
+  "prompt-engineer":        <MessageSquareText className="w-4 h-4" />,
+  "mlops-engineer":         <InfinityIcon    className="w-4 h-4" />,
+  "ai-product-manager":     <Bot             className="w-4 h-4" />,
+  "data-engineer":          <Database        className="w-4 h-4" />,
+  "backend-developer":      <Server          className="w-4 h-4" />,
+  "sre":                    <Activity        className="w-4 h-4" />,
 };
 
 const roleGroups = [
-  { label: "Technology", ids: ["software-engineer", "frontend-developer", "full-stack-developer", "mobile-developer", "devops-engineer", "cloud-architect", "qa-engineer", "ml-engineer", "cybersecurity", "it-support"] },
+  { label: "AI & Machine Learning", ids: ["ai-engineer", "prompt-engineer", "ml-engineer", "mlops-engineer", "ai-product-manager"] },
+  { label: "Technology", ids: ["software-engineer", "frontend-developer", "backend-developer", "full-stack-developer", "mobile-developer", "data-engineer", "devops-engineer", "sre", "cloud-architect", "qa-engineer", "cybersecurity", "it-support"] },
   { label: "Business & Management", ids: ["product-manager", "project-manager", "operations-manager", "customer-success", "account-manager", "scrum-master", "supply-chain", "consultant"] },
   { label: "Marketing & Content", ids: ["marketing", "content-writer", "social-media-manager", "seo-specialist"] },
   { label: "HR & Talent", ids: ["hr", "recruiter"] },
@@ -58,6 +67,42 @@ const roleGroups = [
   { label: "Design", ids: ["graphic-designer", "ux-designer"] },
   { label: "Education & Sales", ids: ["teacher-trainer", "sales", "business-analyst"] },
 ];
+
+/**
+ * Star badge for roles that are among the most searched interview topics.
+ * The tooltip uses fixed positioning so it is never clipped by the
+ * scrollable sidebar, and it also shows on keyboard focus of the parent row.
+ */
+function HighlySearchedStar({ className = "" }: { className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+
+  function show() {
+    const r = ref.current?.getBoundingClientRect();
+    if (r) setPos({ x: r.left + r.width / 2, y: r.bottom + 6 });
+  }
+
+  return (
+    <span
+      ref={ref}
+      onMouseEnter={show}
+      onMouseLeave={() => setPos(null)}
+      className={`relative inline-flex shrink-0 ${className}`}
+    >
+      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+      <span className="sr-only">Highly Searched</span>
+      {pos && (
+        <span
+          role="tooltip"
+          style={{ left: pos.x, top: pos.y }}
+          className="pointer-events-none fixed z-50 -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-900 dark:bg-gray-100 px-2 py-1 text-[11px] font-medium text-white dark:text-gray-900 shadow-lg"
+        >
+          Highly Searched
+        </span>
+      )}
+    </span>
+  );
+}
 
 export default function QuestionBank() {
   const [activeRole, setActiveRole] = useState(roles[0].id);
@@ -102,11 +147,16 @@ export default function QuestionBank() {
             />
           </div>
 
+          <p className="flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-gray-500 mb-3 px-1 shrink-0">
+            <Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+            Highly searched roles
+          </p>
+
           {filteredGroups.length === 0 && (
             <p className="text-sm text-gray-400 dark:text-gray-500 px-1 py-2">No roles match &quot;{search}&quot;</p>
           )}
 
-          <nav className="space-y-5 lg:overflow-y-auto lg:flex-1 lg:pr-1" style={{ scrollbarWidth: "thin" }}>
+          <nav className="space-y-5 lg:overflow-y-auto lg:flex-1 lg:pr-0.5">
             {filteredGroups.map((group) => (
               <div key={group.label}>
                 <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1.5 px-1">
@@ -130,6 +180,7 @@ export default function QuestionBank() {
                           {roleIconMap[r.id]}
                         </span>
                         <span className="leading-snug truncate">{r.label}</span>
+                        {r.highlySearched && <HighlySearchedStar />}
                         {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-current shrink-0" />}
                       </button>
                     );
@@ -149,7 +200,10 @@ export default function QuestionBank() {
             {roleIconMap[role.id]}
           </div>
           <div>
-            <h3 className={`font-bold ${role.color}`}>{role.label}</h3>
+            <h3 className={`flex items-center gap-1.5 font-bold ${role.color}`}>
+              {role.label}
+              {role.highlySearched && <HighlySearchedStar />}
+            </h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
               {role.questions.length} questions · {categories.length} categor{categories.length === 1 ? "y" : "ies"}: {categories.join(", ")}
             </p>
