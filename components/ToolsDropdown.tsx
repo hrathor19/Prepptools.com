@@ -162,7 +162,7 @@ export default function ToolsDropdown({ isActive }: { isActive: boolean }) {
     >
       {/* Trigger */}
       <button
-        className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+        className={`flex items-center gap-1 px-3 lg:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
           isActive || open
             ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
             : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800"

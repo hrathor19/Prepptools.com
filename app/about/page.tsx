@@ -84,7 +84,7 @@ export default function AboutPage() {
             PreppTools was born out of a simple frustration — every time we needed to merge a PDF, check a BMI, convert a currency, or format some JSON, we had to visit a different website. Each one had ads, forced sign-ups, and slow load times.
           </p>
           <p>
-            So we built PreppTools: a single platform where anyone can access 100+ free tools instantly. No account required. No ads interrupting your work. No feature hidden behind a paywall. Just fast, reliable tools that do exactly what they say.
+            So we built PreppTools: a single platform where anyone can access 100+ free tools instantly. No account required. No feature hidden behind a paywall. Just fast, reliable tools that do exactly what they say.
           </p>
           <p>
             We are a small team of developers passionate about productivity and simplicity. We ship new tools regularly and take every user suggestion seriously. If a tool makes daily life easier, it will find a home on PreppTools.

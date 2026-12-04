@@ -16,7 +16,7 @@ export default function Footer() {
             </Link>
             <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
               Free, fast tools for everyday tasks — plus affordable PDF courses to sharpen your skills.
-              No ads. Just tools and learning that work.
+              No sign-up. Just tools and learning that work.
             </p>
           </div>
 

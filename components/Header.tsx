@@ -6,6 +6,7 @@ import { useState, useRef, useEffect } from "react";
 import { Menu, X, LogOut, ShoppingBag, Heart, Bookmark, Bell, UserCircle } from "lucide-react";
 import Image from "next/image";
 import ToolsDropdown from "./ToolsDropdown";
+import ThemeToggle from "./ThemeToggle";
 import { useAuth } from "./AuthProvider";
 
 const navLinks = [
@@ -46,7 +47,7 @@ export default function Header() {
           <nav className="hidden md:flex items-center gap-1">
             <Link
               href="/"
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              className={`px-3 lg:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                 pathname === "/"
                   ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
                   : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -63,7 +64,7 @@ export default function Header() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`px-3 lg:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                     isActive
                       ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -75,6 +76,7 @@ export default function Header() {
             })}
 
             <div className="ml-2 flex items-center gap-2">
+              <ThemeToggle />
               {!loading && (
                 user ? (
                   <div className="flex items-center gap-1">
@@ -153,7 +155,7 @@ export default function Header() {
                   </div>
                 ) : (
                   <Link href="/login"
-                    className="px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors"
+                    className="px-3 lg:px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors"
                     style={{ backgroundColor: "#34555a" }}>
                     Sign In
                   </Link>
@@ -164,6 +166,7 @@ export default function Header() {
 
           {/* Mobile right side */}
           <div className="flex items-center gap-1 md:hidden">
+            <ThemeToggle />
             <button
               className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
               onClick={() => setMenuOpen((v) => !v)}

@@ -84,7 +84,7 @@ const comparisons: Record<string, ComparisonData> = {
     title: "Best Free Currency Converter Tools",
     description: "Compare the best free online currency converters — live rates, supported currencies, and ease of use.",
     competitor: "XE Currency",
-    intro: "XE.com is the most popular currency converter but shows ads and requires an account for the app. PreppTools' Currency Converter offers live rates for 30+ currencies in a clean, ad-free interface with no sign-up.",
+    intro: "XE.com is the most popular currency converter but shows ads and requires an account for the app. PreppTools' Currency Converter offers live rates for 30+ currencies in a clean interface with no sign-up.",
     rows: [
       { feature: "Free to use",             prepptools: true,             them: true },
       { feature: "Sign-up required",        prepptools: false,            them: "For app features" },
@@ -92,7 +92,6 @@ const comparisons: Record<string, ComparisonData> = {
       { feature: "Currencies supported",    prepptools: "30+",            them: "170+" },
       { feature: "Historical rates",        prepptools: false,            them: true },
       { feature: "Rate alerts",             prepptools: false,            them: "Paid" },
-      { feature: "No ads",                  prepptools: true,             them: false },
       { feature: "Dark mode",               prepptools: true,             them: false },
       { feature: "Cost",                    prepptools: "Free forever",   them: "Free with ads / Premium available" },
     ],

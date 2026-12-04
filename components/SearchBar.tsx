@@ -237,7 +237,7 @@ export default function SearchBar({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => query.trim().length >= 2 && setOpen(true)}
-            placeholder="Search tools… (e.g. BMI, password, JSON)"
+            placeholder="Search tools — PDF, BMI, JSON…"
             className={`w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl pl-11 pr-10 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition text-left ${
               large ? "py-3.5 text-base" : "py-2.5 text-sm"
             }`}

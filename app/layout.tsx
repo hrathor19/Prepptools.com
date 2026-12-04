@@ -1,10 +1,10 @@
+import Script from "next/script";
 import type { Metadata } from "next";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ThemeProvider from "@/components/ThemeProvider";
 import { AuthProvider } from "@/components/AuthProvider";
-import ThemeToggle from "@/components/ThemeToggle";
 import TopLoadingBar from "@/components/TopLoadingBar";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s | PreppTools",
   },
   description:
-    "PreppTools — Free, fast online tools for text, math, health, finance, PDF, and more. No sign-up, no ads, no cost. Just tools that work.",
+    "PreppTools — Free, fast online tools for text, math, health, finance, PDF, and more. No sign-up, no cost. Just tools that work.",
   keywords: [
     "free online tools", "word counter", "BMI calculator", "unit converter",
     "password generator", "JSON formatter", "merge PDF", "compress image",
@@ -79,13 +79,6 @@ export default function RootLayout({
         <meta suppressHydrationWarning name="impact-site-verification" {...{ value: "3cb63e15-8f79-4ffa-8b7d-68e2667f6dbf" } as any} />
         {/* Google AdSense */}
         <script suppressHydrationWarning async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2650947460011910" crossOrigin="anonymous" />
-        {/* Microsoft Clarity */}
-        <script
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{
-            __html: `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","wd07x3k632");`,
-          }}
-        />
         {/* Google Analytics */}
         <script suppressHydrationWarning async src="https://www.googletagmanager.com/gtag/js?id=G-GC16LZSHH1" />
         <script
@@ -96,6 +89,12 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col bg-white dark:bg-gray-900 antialiased" suppressHydrationWarning>
+        {/* Microsoft Clarity — loaded once the page is idle, after React has
+            hydrated. Clarity tags images (data-clarity-loaded); running it
+            before hydration made React report a hydration mismatch. */}
+        <Script id="microsoft-clarity" strategy="lazyOnload">
+          {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","wd07x3k632");`}
+        </Script>
         <TopLoadingBar />
         <AuthProvider>
           <ThemeProvider>
@@ -103,7 +102,6 @@ export default function RootLayout({
             <main className="flex-1">{children}</main>
             <HideOnAdmin>
               <Footer />
-              <ThemeToggle />
               <AnalyticsTracker />
             </HideOnAdmin>
           </ThemeProvider>
