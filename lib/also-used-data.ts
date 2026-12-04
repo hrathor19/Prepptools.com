@@ -1,5 +1,6 @@
+import { newToolAlsoUsed } from "./tools-new";
 /** Cross-category "People Also Used" suggestions */
-export const alsoUsed: Record<string, string[]> = {
+const base_alsoUsed: Record<string, string[]> = {
   "word-counter":          ["grammar-checker", "reading-time", "plagiarism-checker"],
   "grammar-checker":       ["word-counter", "plagiarism-checker", "ai-prompt-generator"],
   "plagiarism-checker":    ["grammar-checker", "word-counter", "text-diff"],
@@ -101,3 +102,5 @@ export const alsoUsed: Record<string, string[]> = {
   "loan-eligibility":         ["loan-calculator", "sip-calculator", "compound-interest"],
   "notice-period-calculator": ["date-calculator", "salary-calculator", "age-calculator"],
 };
+
+export const alsoUsed = { ...base_alsoUsed, ...newToolAlsoUsed };

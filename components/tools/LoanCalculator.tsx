@@ -1,12 +1,22 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import type { ToolProps } from "@/lib/tool-types";
 
-export default function LoanCalculator() {
-  const [principal, setPrincipal] = useState("500000");
-  const [rate, setRate] = useState("8.5");
-  const [tenure, setTenure] = useState("60");
-  const [tenureType, setTenureType] = useState<"months" | "years">("months");
+/** Starting values for keyword pages. Typical Indian bank ranges; users edit them. */
+const LOAN_TYPES: Record<string, { label: string; principal: string; rate: string; tenure: string; tenureType: "months" | "years"; hint: string }> = {
+  home:      { label: "Home loan",      principal: "5000000", rate: "8.5",  tenure: "20", tenureType: "years", hint: "Home loans usually run 15–30 years at roughly 7.5–9.5% a year." },
+  car:       { label: "Car loan",       principal: "800000",  rate: "9",    tenure: "5",  tenureType: "years", hint: "New-car loans typically run 3–7 years at roughly 8.5–11% a year." },
+  personal:  { label: "Personal loan",  principal: "500000",  rate: "11.5", tenure: "3",  tenureType: "years", hint: "Personal loans usually run 1–5 years at roughly 10.5–18% a year, depending on your credit score." },
+  education: { label: "Education loan", principal: "1000000", rate: "9.5",  tenure: "7",  tenureType: "years", hint: "Education loans often run 5–15 years at roughly 8.5–12% a year, with repayment starting after the course." },
+};
+
+export default function LoanCalculator({ preset }: ToolProps) {
+  const type = typeof preset?.loanType === "string" ? LOAN_TYPES[preset.loanType] : undefined;
+  const [principal, setPrincipal] = useState(type?.principal ?? "500000");
+  const [rate, setRate] = useState(type?.rate ?? "8.5");
+  const [tenure, setTenure] = useState(type?.tenure ?? "60");
+  const [tenureType, setTenureType] = useState<"months" | "years">(type?.tenureType ?? "months");
 
   const results = useMemo(() => {
     const P = parseFloat(principal);
@@ -32,6 +42,11 @@ export default function LoanCalculator() {
 
   return (
     <div className="space-y-6">
+      {type && (
+        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+          <span className="font-semibold">{type.label}:</span> {type.hint} The values below are a starting point — change them to match your lender&apos;s offer.
+        </p>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">

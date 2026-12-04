@@ -18,10 +18,17 @@ function relativeTime(d: Date) {
 export default function EpochConverter() {
   const [ts, setTs] = useState("");
   const [dateInput, setDateInput] = useState("");
-  const [now, setNow] = useState(() => Date.now());
+  // null until mounted: the server's clock differs from the browser's, so
+  // rendering Date.now() during SSR caused a hydration mismatch.
+  const [now, setNow] = useState<number | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, 1000);
+    return () => { clearTimeout(first); clearInterval(t); };
+  }, []);
 
   function copy(val: string, key: string) {
     navigator.clipboard.writeText(val);
@@ -53,9 +60,9 @@ export default function EpochConverter() {
       <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between">
         <div>
           <p className="text-xs text-slate-500">Current Unix Timestamp</p>
-          <p className="text-xl font-bold font-mono text-slate-800">{Math.floor(now / 1000)}</p>
+          <p className="text-xl font-bold font-mono text-slate-800">{now === null ? "—" : Math.floor(now / 1000)}</p>
         </div>
-        <button onClick={() => copy(String(Math.floor(now / 1000)), "live")} className="text-slate-400 hover:text-slate-700">
+        <button onClick={() => now !== null && copy(String(Math.floor(now / 1000)), "live")} className="text-slate-400 hover:text-slate-700">
           {copied === "live" ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
         </button>
       </div>

@@ -2,14 +2,18 @@
 
 import { useState } from "react";
 
+const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu;
+const STOPWORDS = new Set("a an and are as at be but by for from has have he her his i in is it its of on or our she that the their them they this to was we were with you your".split(" "));
+const SHINGLE = 5; // phrases of 5+ identical words in a row count as copied
+
 function tokenize(text: string): string[] {
-  return text.toLowerCase().match(/\b[a-z']+\b/g) ?? [];
+  return (text.toLowerCase().match(WORD) ?? []).map((w) => w.replace(/’/g, "'"));
 }
 
 function jaccardSimilarity(a: string[], b: string[]): number {
-  if (a.length === 0 && b.length === 0) return 1;
-  const setA = new Set(a);
-  const setB = new Set(b);
+  const setA = new Set(a.filter((w) => !STOPWORDS.has(w)));
+  const setB = new Set(b.filter((w) => !STOPWORDS.has(w)));
+  if (setA.size === 0 && setB.size === 0) return 0;
   let intersection = 0;
   setA.forEach((w) => { if (setB.has(w)) intersection++; });
   const union = setA.size + setB.size - intersection;
@@ -17,11 +21,7 @@ function jaccardSimilarity(a: string[], b: string[]): number {
 }
 
 function getSentences(text: string): string[] {
-  return text.split(/(?<=[.!?])\s+|(?<=\n)/).map((s) => s.trim()).filter((s) => s.length > 10);
-}
-
-function sentenceSimilarity(s1: string, s2: string): number {
-  return jaccardSimilarity(tokenize(s1), tokenize(s2));
+  return text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 10);
 }
 
 interface MatchResult {
@@ -30,40 +30,68 @@ interface MatchResult {
   score: number;
 }
 
+/** Marks every word of `checked` that is part of a run of SHINGLE+ words also found in `source`. */
+function copiedWords(source: string[], checked: string[]): boolean[] {
+  const grams = new Set<string>();
+  for (let i = 0; i + SHINGLE <= source.length; i++) grams.add(source.slice(i, i + SHINGLE).join(" "));
+  const marked = new Array<boolean>(checked.length).fill(false);
+  for (let i = 0; i + SHINGLE <= checked.length; i++) {
+    if (grams.has(checked.slice(i, i + SHINGLE).join(" "))) for (let j = i; j < i + SHINGLE; j++) marked[j] = true;
+  }
+  return marked;
+}
+
 function analyze(original: string, compared: string) {
   const tokensOrig = tokenize(original);
   const tokensComp = tokenize(compared);
-  const overallScore = jaccardSimilarity(tokensOrig, tokensComp);
+  const marked = copiedWords(tokensOrig, tokensComp);
+  const copied = marked.filter(Boolean).length;
 
   const sentencesOrig = getSentences(original);
-  const sentencesComp = getSentences(compared);
-
   const matches: MatchResult[] = [];
-  for (const s1 of sentencesComp) {
+  for (const s1 of getSentences(compared)) {
+    const t1 = tokenize(s1);
     let best = 0;
     let bestMatch = "";
     for (const s2 of sentencesOrig) {
-      const sim = sentenceSimilarity(s1, s2);
+      const sim = jaccardSimilarity(t1, tokenize(s2));
       if (sim > best) { best = sim; bestMatch = s2; }
     }
-    if (best >= 0.35) {
-      matches.push({ sentence: s1, bestMatch, score: best });
-    }
+    if (best >= 0.4) matches.push({ sentence: s1, bestMatch, score: best });
   }
-
   matches.sort((a, b) => b.score - a.score);
 
   return {
-    overallScore: Math.round(overallScore * 100),
-    uniqueWordsOrig: new Set(tokensOrig).size,
-    uniqueWordsComp: new Set(tokensComp).size,
+    overallScore: tokensComp.length ? Math.round((copied / tokensComp.length) * 100) : 0,
+    vocabOverlap: Math.round(jaccardSimilarity(tokensOrig, tokensComp) * 100),
+    copiedWords: copied,
+    totalWords: tokensComp.length,
+    marked,
     matchingSentences: matches.slice(0, 10),
   };
 }
 
+/** Renders the checked text with copied phrases highlighted. */
+function Highlighted({ text, marked }: { text: string; marked: boolean[] }) {
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  let w = 0;
+  for (const m of text.matchAll(WORD)) {
+    const idx = m.index ?? 0;
+    if (idx > last) parts.push(text.slice(last, idx));
+    parts.push(marked[w]
+      ? <mark key={idx} className="bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-100 rounded-sm">{m[0]}</mark>
+      : m[0]);
+    last = idx + m[0].length;
+    w++;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 dark:text-gray-200">{parts}</p>;
+}
+
 function ScoreRing({ score }: { score: number }) {
-  const color = score >= 70 ? "#ef4444" : score >= 40 ? "#f59e0b" : "#22c55e";
-  const label = score >= 70 ? "High Similarity" : score >= 40 ? "Moderate Similarity" : "Low Similarity";
+  const color = score >= 40 ? "#ef4444" : score >= 15 ? "#f59e0b" : "#22c55e";
+  const label = score >= 40 ? "Heavily copied" : score >= 15 ? "Some copied phrases" : "Mostly original";
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
   const dash = (score / 100) * circumference;
@@ -81,7 +109,7 @@ function ScoreRing({ score }: { score: number }) {
           style={{ transition: "stroke-dasharray 0.5s ease" }}
         />
         <text x="60" y="56" textAnchor="middle" dominantBaseline="middle" fontSize="22" fontWeight="bold" fill={color}>{score}%</text>
-        <text x="60" y="74" textAnchor="middle" dominantBaseline="middle" fontSize="10" fill="#6b7280">similarity</text>
+        <text x="60" y="74" textAnchor="middle" dominantBaseline="middle" fontSize="10" fill="#6b7280">copied</text>
       </svg>
       <p className="text-sm font-semibold" style={{ color }}>{label}</p>
     </div>
@@ -103,7 +131,7 @@ export default function PlagiarismChecker() {
   return (
     <div className="space-y-5">
       <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-xl px-4 py-3 text-sm text-blue-800 dark:text-blue-300">
-        Paste an <strong>original text</strong> and a <strong>text to check</strong>. This tool computes word-level and sentence-level similarity between the two — useful for teachers checking student submissions, or checking paraphrasing.
+        <strong>This compares two texts you paste — it does not search the internet or published papers.</strong> Paste the source in the left box and the text to check on the right. It finds phrases of {SHINGLE}+ words copied word-for-word and sentences that were closely paraphrased. Useful for teachers comparing a submission with a source, or for checking your own rewrite.
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -146,10 +174,10 @@ export default function PlagiarismChecker() {
             <ScoreRing score={result.overallScore} />
             <div className="flex-1 grid grid-cols-2 gap-3 w-full">
               {[
-                { label: "Overall Similarity", value: result.overallScore + "%" },
-                { label: "Matching Sentences", value: result.matchingSentences.length.toString() },
-                { label: "Unique Words (Original)", value: result.uniqueWordsOrig.toString() },
-                { label: "Unique Words (Checked)", value: result.uniqueWordsComp.toString() },
+                { label: "Copied word-for-word", value: result.overallScore + "%" },
+                { label: "Copied words", value: `${result.copiedWords} / ${result.totalWords}` },
+                { label: "Paraphrased sentences", value: result.matchingSentences.length.toString() },
+                { label: "Shared vocabulary", value: result.vocabOverlap + "%" },
               ].map((stat) => (
                 <div key={stat.label} className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 text-center">
                   <p className="text-xs text-gray-500 dark:text-gray-400">{stat.label}</p>
@@ -159,10 +187,18 @@ export default function PlagiarismChecker() {
             </div>
           </div>
 
+          {/* Highlighted text */}
+          {result.copiedWords > 0 && (
+            <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-4">
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Copied phrases in the checked text</h3>
+              <Highlighted text={compared} marked={result.marked} />
+            </div>
+          )}
+
           {/* Matching sentences */}
           {result.matchingSentences.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Similar Sentence Pairs</h3>
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Similar sentence pairs (possible paraphrasing)</h3>
               <div className="space-y-3">
                 {result.matchingSentences.map((m, i) => (
                   <div key={i} className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
@@ -190,9 +226,9 @@ export default function PlagiarismChecker() {
             </div>
           )}
 
-          {result.matchingSentences.length === 0 && (
+          {result.matchingSentences.length === 0 && result.copiedWords === 0 && (
             <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-xl px-4 py-6 text-center">
-              <p className="text-green-700 dark:text-green-400 font-semibold text-sm">No matching sentences found. The texts appear largely original.</p>
+              <p className="text-green-700 dark:text-green-400 font-semibold text-sm">No copied phrases or closely paraphrased sentences found between these two texts.</p>
             </div>
           )}
         </div>

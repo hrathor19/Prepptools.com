@@ -3,7 +3,7 @@
 // Client-side, privacy-friendly analytics beacon. No cookies, no IP stored,
 // no user id: just a random per-tab session id. Respects Do Not Track.
 
-export type TrackType = "view" | "search" | "checkout_start";
+export type TrackType = "view" | "search" | "checkout_start" | "tool_error";
 
 const SID_KEY = "pt_sid";
 

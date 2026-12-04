@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next";
 import { tools } from "@/lib/tools-data";
+import { toolVariants } from "@/lib/tool-variants";
 import { getAllBlogPosts } from "@/lib/blog-data";
 import { getAdminClient } from "@/lib/supabase";
 
@@ -17,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/compare/free-grammarly-alternatives`,     lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE_URL}/compare/prepptools-vs-ilovepdf`,          lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE_URL}/compare/free-currency-converter-tools`,   lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE_URL}/exam-photo-size`,         lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE_URL}/glossary`,                lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE_URL}/formulas`,                lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE_URL}/resume-templates`,        lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
@@ -38,6 +40,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date(),
     changeFrequency: "monthly",
     priority: 0.8,
+  }));
+
+  // Keyword landing pages (e.g. "compress image to 50kb").
+  const variantPages: MetadataRoute.Sitemap = toolVariants.map((v) => ({
+    url: `${BASE_URL}/tools/${v.slug}`,
+    lastModified: new Date(),
+    changeFrequency: "monthly",
+    priority: 0.7,
   }));
 
   let blogPages: MetadataRoute.Sitemap = [];
@@ -70,5 +80,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Supabase unavailable during build — skip course pages
   }
 
-  return [...staticPages, ...toolPages, ...blogPages, ...coursePages];
+  return [...staticPages, ...toolPages, ...variantPages, ...blogPages, ...coursePages];
 }

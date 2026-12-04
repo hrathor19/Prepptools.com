@@ -2,13 +2,20 @@
 
 import { useState } from "react";
 import FileDropZone from "./shared/FileDropZone";
-import DownloadButton, { downloadBlob } from "./shared/DownloadButton";
+import DownloadButton from "./shared/DownloadButton";
 import { Loader2, GripVertical, X } from "lucide-react";
+import type { ToolProps } from "@/lib/tool-types";
 
 type PageSize = "a4" | "letter" | "fit";
 type Orientation = "portrait" | "landscape";
 
-export default function ImageToPDF() {
+const FORMAT_PRESETS: Record<string, { accept: string; label: string; hint: string }> = {
+  jpg: { accept: "image/jpeg", label: "Click or drag JPG images here", hint: "JPG / JPEG — add several to make a multi-page PDF (one image per page)" },
+  png: { accept: "image/png", label: "Click or drag PNG images here", hint: "PNG — transparent areas become white; one image per page" },
+};
+
+export default function ImageToPDF({ preset }: ToolProps) {
+  const fmt = typeof preset?.format === "string" ? FORMAT_PRESETS[preset.format] : undefined;
   const [files, setFiles] = useState<File[]>([]);
   const [pageSize, setPageSize] = useState<PageSize>("a4");
   const [orientation, setOrientation] = useState<Orientation>("portrait");
@@ -105,12 +112,12 @@ export default function ImageToPDF() {
   return (
     <div className="space-y-6">
       <FileDropZone
-        accept="image/jpeg,image/png,image/webp"
+        accept={fmt?.accept ?? "image/jpeg,image/png,image/webp"}
         multiple
         files={files}
         onFiles={setFiles}
-        label="Click or drag images here"
-        hint="JPG, PNG, WebP — multiple images supported (each becomes one page)"
+        label={fmt?.label ?? "Click or drag images here"}
+        hint={fmt?.hint ?? "JPG, PNG, WebP — multiple images supported (each becomes one page)"}
       />
 
       {files.length > 1 && (

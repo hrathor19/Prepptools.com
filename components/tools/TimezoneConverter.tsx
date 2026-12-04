@@ -1,4 +1,5 @@
 "use client";
+import { useMounted } from "./shared/useMounted";
 import { useState } from "react";
 
 const ZONES = [
@@ -45,12 +46,19 @@ function cityTime(dt: string, from: string, zone: string) {
   } catch { return "—"; }
 }
 
-export default function TimezoneConverter() {
+function localNowInput() {
   const now = new Date();
-  now.setSeconds(0, 0);
-  const localNow = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}T${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}T${p(now.getHours())}:${p(now.getMinutes())}`;
+}
 
-  const [dt, setDt] = useState(localNow);
+export default function TimezoneConverter() {
+  // Default to "now" in the visitor's clock — only known in the browser, so it
+  // isn't rendered on the server (that caused a hydration mismatch).
+  const mounted = useMounted();
+  const [picked, setPicked] = useState("");
+  const dt = picked || (mounted ? localNowInput() : "");
+  const setDt = setPicked;
   const [from, setFrom] = useState("Asia/Kolkata");
   const [to, setTo] = useState("America/New_York");
 

@@ -972,6 +972,10 @@ export default function EditPDF() {
           onDragLeave={() => setDragging(false)}
           onDrop={e => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files?.[0]; if (f) loadFile(f); }}
           onClick={() => fileInputRef.current?.click()}
+          role="button"
+          tabIndex={0}
+          aria-label="Choose a PDF to edit"
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInputRef.current?.click(); } }}
           className={`border-2 border-dashed rounded-2xl p-14 text-center cursor-pointer transition-all ${draggingOver ? "border-orange-400 bg-orange-50" : "border-gray-300 hover:border-orange-400 hover:bg-orange-50"}`}
         >
           <div className="text-5xl mb-4">📄</div>

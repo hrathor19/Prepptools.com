@@ -28,7 +28,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const top = (type: string, limit: number, zero = false) =>
     admin.rpc("admin_analytics_top", { p_since: since, p_type: type, p_limit: limit, p_zero_only: zero });
 
-  const [totalsRes, dailyRes, viewsRes, searchRes, zeroRes, checkoutRes, purchasesRes, postsRes, coursesRes] =
+  const [totalsRes, dailyRes, viewsRes, searchRes, zeroRes, checkoutRes, purchasesRes, postsRes, coursesRes, toolErrorsRes] =
     await Promise.all([
       admin.rpc("admin_analytics_totals", { p_since: since }),
       admin.rpc("admin_analytics_daily", { p_since: since }),
@@ -40,6 +40,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       admin.from("purchases").select("cheatsheet_id").eq("status", "completed").gte("created_at", since).limit(10000),
       admin.from("blog_posts").select("slug, title"),
       admin.from("cheatsheets").select("id, slug, title, is_published"),
+      top("tool_error", 20),
     ]);
 
   if (isMissingSchema(totalsRes.error)) {
@@ -83,6 +84,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     .slice(0, 10)
     .map((r) => ({ ...r, name: toolName.get(r.key.slice(7)) ?? r.key.slice(7) }));
 
+  const toolErrors = rows(toolErrorsRes).map((r) => ({ ...r, name: toolName.get(r.key) ?? r.key }));
   const topSearches = rows(searchRes);
   const zeroSearches = rows(zeroRes);
 
@@ -250,6 +252,23 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           )}
         </Card>
       </div>
+
+      <Card>
+        <CardHeader title={`Tool errors (last ${days} days)`} subtitle="Tools that crashed in a visitor's browser — fix the top ones first" />
+        {toolErrors.length === 0 ? <Empty text="No tool crashes reported" hint="Crashes are reported automatically once the tool-events migration has been run." /> : (
+          <Table head={[{ label: "Tool" }, { label: "Crashes", align: "right" }, { label: "Visitors affected", align: "right" }]}>
+            {toolErrors.map((r) => (
+              <tr key={r.key} className="hover:bg-gray-50/70">
+                <td className="px-5 py-2.5">
+                  <a href={`/tools/${r.key}`} target="_blank" rel="noopener noreferrer" className="block max-w-[320px] truncate font-medium text-gray-900 hover:text-blue-700">{r.name}</a>
+                </td>
+                <td className="px-5 py-2.5 text-right tabular-nums text-gray-900">{num(r.hits)}</td>
+                <td className="px-5 py-2.5 text-right tabular-nums text-gray-500">{num(r.visitors)}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
 
       <p className="flex items-center gap-1.5 text-xs text-gray-500">
         <ShieldCheck className="h-3.5 w-3.5" />

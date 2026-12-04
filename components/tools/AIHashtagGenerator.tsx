@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Check, RefreshCw } from "lucide-react";
+import { Copy, Check, RefreshCw, Loader2 } from "lucide-react";
+import { useAIGenerate, AISourceNote } from "./shared/useAIGenerate";
 
 const PLATFORMS = ["Instagram", "Twitter / X", "LinkedIn", "TikTok", "YouTube"];
 const COUNTS = [10, 20, 30];
@@ -48,13 +49,8 @@ function getTagsForTopic(topic: string, platform: string, count: number): string
   };
 
   const extra = platformExtra[platform] ?? platformExtra["Instagram"];
-  const all = [...new Set([...base, ...extra])].map(t => `#${t}`);
-
-  while (all.length < count) {
-    const word = topic.trim().split(/\s+/)[0] ?? "content";
-    all.push(`#${word}${all.length}`);
-  }
-
+  // Hashtags can't contain spaces or punctuation; never pad with made-up numbered tags.
+  const all = [...new Set([...base, ...extra].map(t => t.replace(/[^\p{L}\p{N}_]/gu, "")).filter(Boolean))].map(t => `#${t}`);
   return all.slice(0, count);
 }
 
@@ -64,12 +60,17 @@ export default function AIHashtagGenerator() {
   const [count, setCount]       = useState(20);
   const [tags, setTags]         = useState<string[]>([]);
   const [copied, setCopied]     = useState(false);
+  const ai = useAIGenerate<{ hashtags: string[] }>("hashtags");
 
   const isReady = topic.trim().length > 0;
 
   function generate() {
-    if (!isReady) return;
-    setTags(getTagsForTopic(topic, platform, count));
+    if (!isReady || ai.loading) return;
+    ai.run(
+      { topic, platform, count },
+      () => ({ hashtags: getTagsForTopic(topic, platform, count) }),
+      (r) => setTags(r.hashtags),
+    );
   }
 
   function copy() {
@@ -110,18 +111,21 @@ export default function AIHashtagGenerator() {
         </div>
       </div>
 
-      <button onClick={generate} disabled={!isReady}
-        className="w-full bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors"
+      <button onClick={generate} disabled={!isReady || ai.loading}
+        className="w-full flex items-center justify-center gap-2 bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors"
       >
-        Generate Hashtags
+        {ai.loading && <Loader2 className="w-4 h-4 animate-spin" />}
+        {ai.loading ? "Finding hashtags…" : "Generate Hashtags"}
       </button>
+
+      {ai.error && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3">{ai.error}</p>}
 
       {tags.length > 0 && (
         <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">{tags.length} Hashtags for {platform}</p>
             <div className="flex gap-2">
-              <button onClick={generate} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 transition-colors">
+              <button onClick={generate} disabled={ai.loading} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 disabled:opacity-50 transition-colors">
                 <RefreshCw className="w-3.5 h-3.5" /> Refresh
               </button>
               <button onClick={copy} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 transition-colors">
@@ -137,6 +141,7 @@ export default function AIHashtagGenerator() {
               </span>
             ))}
           </div>
+          <div className="mt-3"><AISourceNote source={ai.source} note={ai.note} /></div>
           <p className="text-xs text-gray-400 mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
             Tip: Mix high-volume (#fitness) with mid-tier (#fitnessgoals) and niche (#crossfitcoach) tags for maximum reach.
           </p>

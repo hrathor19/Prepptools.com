@@ -46,6 +46,11 @@ function ContextSnippet({ ctx, issueOffset, issueLength }: { ctx: { text: string
   void issueOffset; void issueLength;
 }
 
+// LanguageTool's free public API accepts up to 20 KB of text per request and
+// about 20 requests per minute per IP.
+const MAX_BYTES = 20_000;
+const byteLength = (s: string) => new TextEncoder().encode(s).length;
+
 export default function GrammarChecker() {
   const [text, setText] = useState("");
   const [matches, setMatches] = useState<Match[] | null>(null);
@@ -54,9 +59,11 @@ export default function GrammarChecker() {
   const [lang, setLang] = useState("en-US");
 
   const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const bytes = byteLength(text);
+  const tooLong = bytes > MAX_BYTES;
 
   async function checkGrammar() {
-    if (!text.trim()) return;
+    if (!text.trim() || tooLong) return;
     setLoading(true);
     setError("");
     setMatches(null);
@@ -67,11 +74,24 @@ export default function GrammarChecker() {
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: body.toString(),
       });
-      if (!res.ok) throw new Error("API error");
+      if (res.status === 429) {
+        setError("The free grammar service allows about 20 checks a minute. Please wait a minute and try again.");
+        return;
+      }
+      if (res.status === 413) {
+        setError("This text is too long for one check. Split it into parts of about 3,000 words.");
+        return;
+      }
+      if (!res.ok) {
+        setError("The grammar service is busy right now. Please try again in a moment.");
+        return;
+      }
       const data = await res.json();
       setMatches(data.matches ?? []);
     } catch {
-      setError("Could not reach the grammar server. Please check your internet connection and try again.");
+      setError(navigator.onLine === false
+        ? "You appear to be offline. Connect to the internet and try again."
+        : "Could not reach the grammar service. Please try again in a moment.");
     } finally {
       setLoading(false);
     }
@@ -89,7 +109,7 @@ export default function GrammarChecker() {
   return (
     <div className="space-y-5">
       <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-xl px-4 py-3 text-sm text-green-800 dark:text-green-300">
-        Powered by <strong>LanguageTool</strong> — the same open-source engine used by millions. Checks grammar, spelling, punctuation, and style.
+        Powered by <strong>LanguageTool</strong>, an open-source grammar engine. Checks grammar, spelling, punctuation and style. Your text is sent to LanguageTool&apos;s free public service to be checked — avoid pasting confidential information.
       </div>
 
       {/* Language + Textarea */}
@@ -113,10 +133,13 @@ export default function GrammarChecker() {
       />
 
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <p className="text-xs text-gray-400 dark:text-gray-500">{wordCount} words · {text.length} characters</p>
+        <p className={`text-xs tabular-nums ${tooLong ? "text-red-600 font-medium" : "text-gray-400 dark:text-gray-500"}`}>
+          {wordCount} words · {text.length.toLocaleString("en-IN")} characters
+          {tooLong ? " — too long for one check (limit about 20,000 characters). Split your text into parts." : bytes > MAX_BYTES * 0.8 ? ` · limit about ${MAX_BYTES.toLocaleString("en-IN")}` : ""}
+        </p>
         <button
           onClick={checkGrammar}
-          disabled={!text.trim() || loading}
+          disabled={!text.trim() || loading || tooLong}
           className="flex items-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors"
         >
           {loading ? (

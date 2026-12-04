@@ -1,5 +1,6 @@
+import { newToolFaqs } from "./tools-new";
 export type FAQ = { q: string; a: string };
-export const faqData: Record<string, FAQ[]> = {
+const base_faqData: Record<string, FAQ[]> = {
   "word-counter": [
     { q: "Is this word counter free?", a: "Yes, completely free with no sign-up required. It works entirely in your browser." },
     { q: "Does it count characters with or without spaces?", a: "Both. The tool shows character count with spaces and without spaces simultaneously." },
@@ -13,10 +14,10 @@ export const faqData: Record<string, FAQ[]> = {
     { q: "Does it save my text?", a: "No. Your text is sent only to the LanguageTool public API for checking and is not stored by PreppTools." },
   ],
   "plagiarism-checker": [
-    { q: "How does this plagiarism checker work?", a: "It compares two texts using sentence-level similarity analysis and Jaccard similarity scoring to detect shared content." },
+    { q: "How does this plagiarism checker work?", a: "It looks for runs of five or more identical words that appear in both texts (copied word-for-word) and highlights them, then compares sentences by their key words to flag close paraphrasing." },
     { q: "Is it free?", a: "Yes, 100% free with no sign-up. It runs entirely in your browser." },
-    { q: "Can it check against the internet?", a: "This tool compares two texts you provide. It's ideal for comparing a student submission against a source or checking for self-plagiarism." },
-    { q: "What similarity score is considered plagiarism?", a: "Generally, above 30% similarity warrants review. Above 50% is considered high similarity. Context matters — some overlap is natural in academic fields." },
+    { q: "Can it check against the internet?", a: "No. It only compares the two texts you paste. It can't tell you whether your text matches a website, book or paper you haven't pasted in — for that you need a database-backed service such as Turnitin or Copyscape." },
+    { q: "What score means plagiarism?", a: "There's no universal cut-off. Short shared phrases, quotes and technical terms are normal. Look at the highlighted passages: long copied stretches without quotation marks or a citation are what matter, not the percentage alone." },
   ],
   "merge-pdf": [
     { q: "Is this PDF merger free?", a: "Yes, completely free with no file size limits imposed by PreppTools." },
@@ -533,15 +534,18 @@ export const faqData: Record<string, FAQ[]> = {
   ],
   "lock-pdf": [
     { q: "What does locking a PDF do?", a: "Locking adds a password that must be entered before the PDF can be opened. Without the password, the file cannot be viewed, edited, printed, or copied." },
-    { q: "What encryption does this tool use?", a: "The tool uses AES-256 encryption (the same standard used by banks and governments) for PDF password protection. This is virtually impossible to brute-force with a strong password." },
-    { q: "Will the password work in all PDF readers?", a: "Yes. The password protection follows the PDF standard and works in Adobe Acrobat Reader, Chrome's PDF viewer, Preview (macOS), Foxit, and all other major PDF readers." },
+    { q: "What encryption does this tool use?", a: "AES-256, the strongest encryption in the PDF standard. How safe the file is depends on your password: use a long, unique one, because anyone who guesses it can open the file." },
+    { q: "Will the password work in all PDF readers?", a: "AES-256 PDF encryption is supported by current versions of Adobe Acrobat Reader, Chrome, Edge, Firefox, macOS Preview and Foxit. Very old readers (from before about 2008) may not open it." },
+    { q: "Can I stop people from printing or copying?", a: "You can set print, copy and edit permissions. Most readers respect them, but they are not enforced by every app, so don't rely on them for secrecy — the open password is the real protection." },
+    { q: "What if I forget the password?", a: "It can't be recovered — the file is encrypted in your browser and we never see the password. Keep a copy of the original or store the password somewhere safe." },
     { q: "Is this free?", a: "Yes, completely free. Your PDF is encrypted locally in your browser." },
   ],
   "unlock-pdf": [
-    { q: "When can I unlock a PDF?", a: "You can only remove password protection if you know the current password. This tool is designed for legitimate use — removing the password from your own PDFs for convenience." },
-    { q: "Does unlocking remove all restrictions?", a: "The tool removes the open password (required to view) and owner password (restricts editing/printing). The unlocked PDF can then be freely opened, edited, and printed." },
-    { q: "Is my PDF private?", a: "Yes. Password removal happens entirely in your browser. Your document and password are never sent to any server." },
-    { q: "Is this free?", a: "Yes, completely free. No file size limit is imposed by PreppTools." },
+    { q: "Do I need to know the password?", a: "Only if the PDF asks for a password when you open it. In that case you must enter it — the tool can't guess or crack passwords. PDFs that open freely but block printing, copying or editing are unlocked without any password." },
+    { q: "Which PDFs does this work on?", a: "Bank statements, payslips, Aadhaar/e-PAN downloads, e-tickets and any PDF protected with standard PDF encryption (RC4 or AES), as long as you know the open password." },
+    { q: "Does unlocking remove all restrictions?", a: "Yes. The downloaded copy has no open password and no print, copy or edit restrictions. Your original file is left unchanged." },
+    { q: "Is my PDF and password private?", a: "Yes. Decryption happens entirely in your browser. Neither the document nor the password is sent to any server." },
+    { q: "I forgot the password. Can you recover it?", a: "No. Recovering an unknown password would mean breaking the encryption, which this tool doesn't do. Ask the sender for the password — for bank statements it's often a documented pattern such as part of your name plus date of birth." },
   ],
   "pdf-to-image": [
     { q: "What image format does it output?", a: "Pages are exported as PNG images for lossless quality, suitable for archiving. JPEG output is also available for smaller file sizes when exact reproduction is less critical." },
@@ -556,16 +560,10 @@ export const faqData: Record<string, FAQ[]> = {
     { q: "Is this free?", a: "Yes, completely free. Text is extracted locally in your browser." },
   ],
   "pdf-to-word": [
-    { q: "Will the converted Word document look exactly like the PDF?", a: "Not always. Complex layouts with columns, callout boxes, and precise formatting may shift. The tool prioritizes accurate text extraction over exact layout reproduction." },
-    { q: "What format is the output?", a: "The output is an RTF (Rich Text Format) file, which can be opened directly in Microsoft Word, Google Docs, LibreOffice Writer, and most word processors." },
+    { q: "Will the Word document look like the PDF?", a: "No — this tool extracts the text, not the design. Paragraphs are kept and larger text is turned into headings, but images, tables, columns, fonts and exact positions are not reproduced. It's best for getting editable text out of a PDF quickly." },
+    { q: "What format is the output?", a: "A Word .docx file that opens in Microsoft Word, Google Docs, LibreOffice Writer and Pages. Text in any language, including Hindi and other Indian scripts, is kept as-is." },
     { q: "Does it work on scanned PDFs?", a: "No. Scanned PDFs contain image data, not extractable text. This tool works only with digitally-created PDFs that have embedded text." },
-    { q: "Is this free?", a: "Yes, completely free with no file size limit imposed by PreppTools." },
-  ],
-  "ppt-to-pdf": [
-    { q: "Will animations and transitions be preserved?", a: "No. PDF is a static format — animations, transitions, and embedded videos from PowerPoint do not transfer. Each slide becomes a static page in the PDF." },
-    { q: "Will fonts look the same in the PDF?", a: "If the fonts are embedded in the .pptx file, they will render correctly. If the font isn't embedded and isn't installed on your device, a fallback font may be substituted." },
-    { q: "Is my presentation private?", a: "Yes. Conversion happens entirely in your browser. Your PowerPoint file is never uploaded to any server." },
-    { q: "Is this free?", a: "Yes, completely free with no file size limit imposed by PreppTools." },
+    { q: "Is my PDF uploaded?", a: "No. The conversion runs in your browser, so the file never leaves your device. Very large PDFs depend on your device's memory; files up to 50 MB are supported." },
   ],
   "excel-to-csv": [
     { q: "Which sheet gets exported?", a: "The first (active) sheet is exported by default. If your Excel workbook has multiple sheets, rename the one you want exported to make it the first sheet before uploading." },
@@ -676,3 +674,5 @@ export const faqData: Record<string, FAQ[]> = {
     { q: "Is this free?", a: "Yes, completely free with no account or subscription required." },
   ],
 };
+
+export const faqData = { ...base_faqData, ...newToolFaqs };

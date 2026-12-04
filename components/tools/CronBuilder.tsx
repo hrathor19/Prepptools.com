@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "./shared/useMounted";
 import { useState } from "react";
 import { Copy, Check } from "lucide-react";
 
@@ -129,7 +130,9 @@ export default function CronBuilder() {
 
   const expression = FIELDS.map((f) => fieldToExpr(fields[f.key])).join(" ");
   const description = buildDescription(fields, expression);
-  const nextRuns = getNextRuns(expression, 5);
+  // Run times depend on the visitor's clock and timezone: compute in the browser only.
+  const mounted = useMounted();
+  const nextRuns = mounted ? getNextRuns(expression, 5) : [];
 
   function copyExpr() {
     navigator.clipboard.writeText(expression);
@@ -231,7 +234,9 @@ export default function CronBuilder() {
       {/* Next 5 run times */}
       <div>
         <h3 className="text-sm font-semibold text-gray-700 mb-2">Next 5 Run Times</h3>
-        {nextRuns.length === 0 ? (
+        {!mounted ? (
+          <p className="text-sm text-gray-400">Calculating…</p>
+        ) : nextRuns.length === 0 ? (
           <p className="text-sm text-gray-400">Could not calculate run times for this expression.</p>
         ) : (
           <ul className="space-y-1.5">

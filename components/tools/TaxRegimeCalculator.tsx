@@ -1,44 +1,16 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { newRegimeTax, oldRegimeTax } from "@/lib/finance/income-tax";
 
 function fmt(n: number) {
   return "₹" + Math.round(n).toLocaleString("en-IN");
 }
 
-function calcTaxOld(taxableIncome: number) {
-  let tax = 0;
-  if (taxableIncome <= 250000) tax = 0;
-  else if (taxableIncome <= 500000) tax = (taxableIncome - 250000) * 0.05;
-  else if (taxableIncome <= 1000000) tax = 12500 + (taxableIncome - 500000) * 0.20;
-  else tax = 112500 + (taxableIncome - 1000000) * 0.30;
-  // 87A rebate: if taxable income ≤ 5L, full rebate
-  if (taxableIncome <= 500000) tax = 0;
-  return tax * 1.04; // 4% cess
-}
-
-function calcTaxNew(taxableIncome: number) {
-  let tax = 0;
-  const slabs = [
-    { upto: 400000, rate: 0 },
-    { upto: 800000, rate: 0.05 },
-    { upto: 1200000, rate: 0.10 },
-    { upto: 1600000, rate: 0.15 },
-    { upto: 2000000, rate: 0.20 },
-    { upto: 2400000, rate: 0.25 },
-    { upto: Infinity, rate: 0.30 },
-  ];
-  let prev = 0;
-  for (const slab of slabs) {
-    if (taxableIncome <= prev) break;
-    const chunk = Math.min(taxableIncome, slab.upto) - prev;
-    tax += chunk * slab.rate;
-    prev = slab.upto;
-  }
-  // 87A rebate: if taxable income ≤ 12L, full rebate
-  if (taxableIncome <= 1200000) tax = 0;
-  return tax * 1.04; // 4% cess
-}
+// Slabs, 87A rebate (with marginal relief above ₹12L in the new regime) and
+// surcharge (with marginal relief) live in lib/finance/income-tax.ts.
+const calcTaxOld = (taxable: number) => oldRegimeTax(taxable).total;
+const calcTaxNew = (taxable: number) => newRegimeTax(taxable).total;
 
 function Row({ label, old, newVal, highlight }: { label: string; old: string; newVal: string; highlight?: boolean }) {
   return (
@@ -173,7 +145,7 @@ export default function TaxRegimeCalculator() {
                 <Row label="Standard Deduction" old={isSalaried ? fmt(50000) : "—"} newVal={isSalaried ? fmt(75000) : "—"} />
                 <Row label="80C + HRA + 80D + Other" old={fmt(result.totalOldDed - (isSalaried ? 50000 : 0))} newVal="Not allowed" />
                 <Row label="Taxable Income" old={fmt(result.taxableOld)} newVal={fmt(result.taxableNew)} />
-                <Row label="87A Rebate" old={result.taxableOld <= 500000 ? "Full rebate" : "—"} newVal={result.taxableNew <= 1200000 ? "Full rebate" : "—"} />
+                <Row label="87A Rebate" old={result.taxableOld <= 500000 ? "Full rebate" : "—"} newVal={result.taxableNew <= 1200000 ? "Full rebate" : newRegimeTax(result.taxableNew).rebate > 0 ? "Marginal relief" : "—"} />
                 <Row label="Total Tax (incl. 4% cess)" old={fmt(result.taxOld)} newVal={fmt(result.taxNew)} highlight />
                 <Row label="Monthly TDS" old={fmt(result.taxOld / 12)} newVal={fmt(result.taxNew / 12)} />
               </tbody>

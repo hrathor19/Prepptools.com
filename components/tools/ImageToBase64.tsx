@@ -59,6 +59,10 @@ export default function ImageToBase64() {
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); handleFiles(e.dataTransfer.files); }}
         onClick={() => inputRef.current?.click()}
+          role="button"
+          tabIndex={0}
+          aria-label="Choose images to convert to Base64"
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputRef.current?.click(); } }}
         className={`flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-2xl px-6 py-10 cursor-pointer transition-colors ${
           dragging
             ? "border-violet-500 bg-violet-50"

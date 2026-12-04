@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ToolProps } from "@/lib/tool-types";
 
 const conversions = [
   { label: "× 9.5 (Anna University / most Indian universities)", multiplier: 9.5 },
@@ -16,7 +17,8 @@ function getRemark(pct: number) {
   return           { label: "Pass",              color: "text-gray-500 dark:text-gray-400"  };
 }
 
-export default function CGPACalculator() {
+export default function CGPACalculator({ preset }: ToolProps) {
+  const focusConversion = preset?.mode === "percentage";
   const [cgpa, setCgpa]       = useState("");
   const [scale, setScale]     = useState(10);
   const [multiplier, setMultiplier] = useState(9.5);
@@ -82,6 +84,13 @@ export default function CGPACalculator() {
           <p className="text-xs text-gray-400 dark:text-gray-500 mt-3">
             Formula: {cgpa} × {multiplier} = {result}%
           </p>
+        </div>
+      )}
+
+      {focusConversion && (
+        <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-xl p-4 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+          <p className="font-semibold mb-1">Which formula should I use?</p>
+          <p>CBSE (Class 10, CGPA era) specified <strong>percentage = CGPA × 9.5</strong>, and many Indian universities use the same factor. Universities set their own rule, though — some use ×10, a subtraction formula (e.g. (CGPA − 0.75) × 10), or a conversion table. Your marksheet or university ordinance is the authority; use it if it differs.</p>
         </div>
       )}
 

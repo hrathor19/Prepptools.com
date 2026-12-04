@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Download, Shuffle } from "lucide-react";
+import { Download, Shuffle, Sparkles, Loader2 } from "lucide-react";
+import { useAIGenerate, AISourceNote } from "./shared/useAIGenerate";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 type Layout      = "horizontal" | "stacked" | "icon-only" | "text-only";
@@ -257,8 +258,37 @@ const SHAPE_ICONS: Array<{ key: Shape; label: string; d: string }> = [
 ];
 
 // ── Main Component ─────────────────────────────────────────────────────────────
+type Ideas = {
+  names: string[];
+  taglines: string[];
+  style: { shape: Shape; fontStyle: FontStyle; primaryColor: string; secondaryColor: string };
+};
+
 export default function AILogoMaker() {
   const [cfg, setCfg] = useState<Config>({ ...DEFAULT });
+  const [business, setBusiness] = useState("");
+  const [vibe, setVibe] = useState("");
+  const [ideas, setIdeas] = useState<Ideas | null>(null);
+  const ai = useAIGenerate<Ideas>("logo");
+
+  function suggest() {
+    if (!business.trim() || ai.loading) return;
+    ai.run(
+      { business, brand: cfg.brand, vibe },
+      () => {
+        // No AI available: offer a curated preset instead of made-up names.
+        const p = PRESETS[Math.floor(Math.random() * PRESETS.length)].config;
+        return {
+          names: [], taglines: [],
+          style: {
+            shape: (p.shape ?? "hexagon") as Shape, fontStyle: (p.fontStyle ?? "modern") as FontStyle,
+            primaryColor: p.primaryColor ?? "#3b82f6", secondaryColor: p.secondaryColor ?? "#06b6d4",
+          },
+        };
+      },
+      setIdeas,
+    );
+  }
   const svg = useMemo(() => makeSVG({ ...cfg, brand: cfg.brand.trim() || "Brand" }), [cfg]);
 
   function update(partial: Partial<Config>) {
@@ -356,6 +386,66 @@ export default function AILogoMaker() {
             />
           </div>
         </div>
+      </section>
+
+      {/* ── AI ideas ──────────────────────────────────────────────────────── */}
+      <section className="space-y-3 rounded-2xl border border-fuchsia-200 dark:border-fuchsia-800 bg-fuchsia-50/50 dark:bg-fuchsia-900/10 p-4">
+        <div>
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-white"><Sparkles className="w-4 h-4 text-fuchsia-500" /> AI name, tagline &amp; style ideas</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Describe your business and AI suggests names, taglines and a colour and shape style for the editor below. The logo itself is drawn by this editor, not generated as an AI image.</p>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-3">
+          <input type="text" placeholder="What does your business do? e.g. home bakery in Pune" value={business} maxLength={200}
+            onChange={(e) => setBusiness(e.target.value)}
+            className="sm:col-span-2 w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-xl px-3 py-2.5 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+          />
+          <input type="text" placeholder="Vibe (optional): playful, premium…" value={vibe} maxLength={80}
+            onChange={(e) => setVibe(e.target.value)}
+            className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-xl px-3 py-2.5 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+          />
+        </div>
+        <button onClick={suggest} disabled={!business.trim() || ai.loading}
+          className="flex items-center gap-2 bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors">
+          {ai.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+          {ai.loading ? "Thinking…" : "Suggest ideas"}
+        </button>
+        {ai.error && <p className="text-sm text-red-600">{ai.error}</p>}
+        {ideas && (
+          <div className="space-y-3">
+            {ideas.names.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Names — click to use</p>
+                <div className="flex flex-wrap gap-2">
+                  {ideas.names.map((n) => (
+                    <button key={n} onClick={() => update({ brand: n })}
+                      className="px-3 py-1.5 rounded-full text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:border-fuchsia-400">{n}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {ideas.taglines.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Taglines — click to use</p>
+                <div className="flex flex-wrap gap-2">
+                  {ideas.taglines.map((t) => (
+                    <button key={t} onClick={() => update({ tagline: t })}
+                      className="px-3 py-1.5 rounded-full text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:border-fuchsia-400">{t}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <button
+              onClick={() => update({ ...ideas.style, useGradient: true, showInitials: true })}
+              className="flex items-center gap-2 text-sm font-medium text-fuchsia-700 dark:text-fuchsia-300 hover:underline">
+              <span className="flex">
+                <span className="w-4 h-4 rounded-full border border-white" style={{ background: ideas.style.primaryColor }} />
+                <span className="-ml-1 w-4 h-4 rounded-full border border-white" style={{ background: ideas.style.secondaryColor }} />
+              </span>
+              Apply suggested style ({ideas.style.shape}, {FONT_LABELS[ideas.style.fontStyle]})
+            </button>
+            <AISourceNote source={ai.source} note={ai.note} />
+          </div>
+        )}
       </section>
 
       {/* ── Quick Presets ─────────────────────────────────────────────────── */}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Check, RefreshCw } from "lucide-react";
+import { Copy, Check, RefreshCw, Loader2 } from "lucide-react";
+import { useAIGenerate, AISourceNote } from "./shared/useAIGenerate";
 
 const TONES = ["Urgent", "Curious", "Professional", "Friendly", "Bold"];
 const PURPOSES = ["Newsletter", "Cold Outreach", "Sales / Promo", "Re-engagement", "Product Launch", "Event Invite"];
@@ -64,13 +65,20 @@ export default function AIEmailSubjectGenerator() {
   const [tone, setTone]         = useState("Curious");
   const [subjects, setSubjects] = useState<string[]>([]);
   const [copied, setCopied]     = useState<number | null>(null);
+  const ai = useAIGenerate<{ subjects: string[] }>("email-subject");
 
   const isReady = topic.trim().length > 0;
 
   function generate() {
-    if (!isReady) return;
-    const raw = TEMPLATES[purpose]?.[tone] ?? TEMPLATES["Newsletter"]["Curious"];
-    setSubjects(raw.map(t => fillTemplate(t, topic.trim(), audience.trim())));
+    if (!isReady || ai.loading) return;
+    ai.run(
+      { topic, audience, purpose, tone },
+      () => {
+        const raw = TEMPLATES[purpose]?.[tone] ?? TEMPLATES["Newsletter"]["Curious"];
+        return { subjects: raw.map(t => fillTemplate(t, topic.trim(), audience.trim())) };
+      },
+      (r) => setSubjects(r.subjects),
+    );
   }
 
   function copy(text: string, idx: number) {
@@ -120,24 +128,27 @@ export default function AIEmailSubjectGenerator() {
         </div>
       </div>
 
-      <button onClick={generate} disabled={!isReady}
-        className="w-full bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors"
+      <button onClick={generate} disabled={!isReady || ai.loading}
+        className="w-full flex items-center justify-center gap-2 bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors"
       >
-        Generate Subject Lines
+        {ai.loading && <Loader2 className="w-4 h-4 animate-spin" />}
+        {ai.loading ? "Writing…" : "Generate Subject Lines"}
       </button>
+
+      {ai.error && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3">{ai.error}</p>}
 
       {subjects.length > 0 && (
         <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">3 Subject Lines — pick your favourite</p>
-            <button onClick={generate} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 transition-colors">
+            <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">{subjects.length} Subject Lines — pick your favourite</p>
+            <button onClick={generate} disabled={ai.loading} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 disabled:opacity-50 transition-colors">
               <RefreshCw className="w-3.5 h-3.5" /> Regenerate
             </button>
           </div>
           <div className="space-y-3">
             {subjects.map((s, i) => (
               <div key={i} className="flex items-center justify-between gap-3 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3">
-                <p className="text-sm text-gray-800 dark:text-gray-100 flex-1">{s}</p>
+                <p className="text-sm text-gray-800 dark:text-gray-100 flex-1">{s} <span className="ml-1 text-xs text-gray-400 tabular-nums">{s.length}</span></p>
                 <button onClick={() => copy(s, i)} className="flex items-center gap-1 text-xs text-gray-400 hover:text-fuchsia-600 shrink-0 transition-colors">
                   {copied === i ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                   {copied === i ? "Copied" : "Copy"}
@@ -145,6 +156,7 @@ export default function AIEmailSubjectGenerator() {
               </div>
             ))}
           </div>
+          <div className="mt-3"><AISourceNote source={ai.source} note={ai.note} /></div>
           <p className="text-xs text-gray-400 mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
             Tip: Subject lines under 50 characters perform best on mobile. Keep emojis at the front for maximum attention.
           </p>

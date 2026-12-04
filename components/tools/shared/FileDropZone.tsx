@@ -65,7 +65,13 @@ export default function FileDropZone({
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         onClick={() => inputRef.current?.click()}
-        className={`relative flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-2xl px-6 py-10 cursor-pointer transition-colors ${
+        role="button"
+        tabIndex={0}
+        aria-label={hint ? `${label}. ${hint}` : label}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputRef.current?.click(); }
+        }}
+        className={`relative flex flex-col items-center justify-center gap-3 border-2 border-dashed rounded-2xl px-6 py-10 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
           dragging
             ? "border-blue-500 bg-blue-50"
             : "border-gray-300 bg-gray-50 hover:border-blue-400 hover:bg-blue-50/40"

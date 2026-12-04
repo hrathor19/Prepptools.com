@@ -1,6 +1,9 @@
 import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
+import type { ToolProps } from "@/lib/tool-types";
+import { groupComponents } from "./groups";
 
-export const toolComponents: Record<string, React.ComponentType> = {
+const baseComponents: Record<string, ComponentType<ToolProps>> = {
   // Text Tools
   "word-counter": dynamic(() => import("./WordCounter")),
   "case-converter": dynamic(() => import("./CaseConverter")),
@@ -111,6 +114,7 @@ export const toolComponents: Record<string, React.ComponentType> = {
   "cover-letter-generator":   dynamic(() => import("./CoverLetterGenerator")),
   // PDF Extended Tools
   "sign-pdf": dynamic(() => import("./SignPDF")),
+  "lock-pdf": dynamic(() => import("./LockPDF")),
   "unlock-pdf": dynamic(() => import("./UnlockPDF")),
   "page-numbers-pdf": dynamic(() => import("./PageNumbersPDF")),
   "crop-pdf": dynamic(() => import("./CropPDF")),
@@ -134,3 +138,5 @@ export const toolComponents: Record<string, React.ComponentType> = {
   "pdf-to-text": dynamic(() => import("./PDFToText")),
   "pdf-to-word": dynamic(() => import("./PDFToWord")),
 };
+
+export const toolComponents: Record<string, ComponentType<ToolProps>> = { ...baseComponents, ...groupComponents };

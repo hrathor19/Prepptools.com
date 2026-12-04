@@ -1,8 +1,9 @@
+import { newToolDescriptions } from "./tools-new";
 /**
  * SEO-rich descriptions for each tool page.
  * Rendered as a "How it works" section below the tool UI.
  */
-export const toolDescriptions: Record<string, { howItWorks: string; whyUse: string }> = {
+const base_toolDescriptions: Record<string, { howItWorks: string; whyUse: string }> = {
   "word-counter": {
     howItWorks:
       "Paste or type your text and this free word counter tool instantly counts words, characters (with and without spaces), sentences, and paragraphs in real time. No need to install Microsoft Word or any software — it works entirely in your browser.",
@@ -179,15 +180,15 @@ export const toolDescriptions: Record<string, { howItWorks: string; whyUse: stri
   },
   "lock-pdf": {
     howItWorks:
-      "Upload your PDF and set a password. The tool encrypts the file using AES-256 standard so it can only be opened with the correct password. Download the password-protected PDF instantly.",
+      "Choose a PDF, set a password and pick whether people may print, copy or edit it. The file is encrypted with AES-256 right in your browser — it is never uploaded — and can only be opened with the password.",
     whyUse:
       "Use this free PDF locker to protect sensitive documents like financial statements, legal agreements, and medical records before emailing them. Prevents unauthorized viewing and editing.",
   },
   "unlock-pdf": {
     howItWorks:
-      "Upload a password-protected PDF you own, enter the password to verify ownership, and the tool removes the encryption. Download the unlocked PDF that can now be freely opened and edited.",
+      "Drop in a protected PDF. If it only restricts printing, copying or editing, those restrictions are removed straight away. If it needs a password to open, enter it once and the tool saves a decrypted copy that opens without a password. Everything runs in your browser.",
     whyUse:
-      "Useful when you've forgotten the restriction password on a PDF you created, or when a client shares a locked file you need to edit. Always ensure you have the right to unlock the document.",
+      "Typing the same password every time you open a bank statement, payslip or e-ticket gets old fast, and restricted PDFs block you from printing or copying your own information. This saves an unlocked copy for your records. It never guesses or bypasses a password you don't know.",
   },
   "page-numbers-pdf": {
     howItWorks:
@@ -293,15 +294,9 @@ export const toolDescriptions: Record<string, { howItWorks: string; whyUse: stri
   },
   "pdf-to-word": {
     howItWorks:
-      "Upload a PDF and the tool extracts the text content and downloads it as an editable .rtf file (Rich Text Format) compatible with Microsoft Word, Google Docs, and LibreOffice.",
+      "Choose a PDF and the tool reads its text layer page by page, rebuilds paragraphs, turns larger text into headings and saves an editable .docx file for Word, Google Docs or LibreOffice. Images, tables and exact layout are not carried over, and scanned PDFs have no text to extract.",
     whyUse:
-      "Turn read-only PDFs into editable Word documents for revision, translation, or repurposing content. Ideal for editing contracts, forms, and reports received as PDFs.",
-  },
-  "ppt-to-pdf": {
-    howItWorks:
-      "Upload a .pptx PowerPoint presentation and convert each slide to a PDF page. The output preserves slide content and can be shared, printed, or archived without needing PowerPoint installed.",
-    whyUse:
-      "Share presentations as PDFs to ensure compatibility across all devices and prevent accidental editing. PDFs from presentations are also smaller and load faster when emailing to clients.",
+      "Get the words out of a read-only PDF so you can edit, translate, quote or reuse them without retyping. Because it works in your browser, it's safe for contracts and reports you'd rather not upload.",
   },
   "text-diff": {
     howItWorks:
@@ -599,9 +594,9 @@ export const toolDescriptions: Record<string, { howItWorks: string; whyUse: stri
   },
   "plagiarism-checker": {
     howItWorks:
-      "Paste an original reference text and the text you want to check into the two panels, then click Check Similarity. The tool computes word-level Jaccard similarity, identifies matching sentence pairs, and shows an overall similarity percentage with highlighted matches.",
+      "Paste a source text and the text you want to check, then click Check Similarity. The tool highlights every phrase of five or more words copied word-for-word, shows what share of the checked text is copied, and lists sentences that look closely paraphrased. It compares only the two texts you provide — it does not search the internet or academic databases.",
     whyUse:
-      "Teachers use it to compare student submissions against source material. Writers use it to ensure paraphrased content is sufficiently original. It's a fast, private, client-side plagiarism similarity tool with no uploads to third-party servers.",
+      "Teachers use it to compare student submissions against source material. Writers use it to ensure paraphrased content is sufficiently original. Everything runs in your browser, so neither text is uploaded. To check a document against the whole web, you'd need a database-backed service such as Turnitin or Copyscape.",
   },
   "tax-regime-calculator": {
     howItWorks:
@@ -631,7 +626,7 @@ export const toolDescriptions: Record<string, { howItWorks: string; whyUse: stri
     howItWorks:
       "Select your resignation date, choose your notice period (15 days, 1 month, 2 months, 3 months, or custom), and the tool instantly shows your last working day and how many days remain. Optionally enter your monthly salary to compute the notice buyout cost.",
     whyUse:
-      "When you resign, two things matter most: when your last day is and how much it costs to leave early. This free notice period calculator answers both instantly — with no sign-up and no ads.",
+      "When you resign, two things matter most: when your last day is and how much it costs to leave early. This free notice period calculator answers both instantly — with no sign-up.",
   },
   "freelancer-hub": {
     howItWorks:
@@ -670,3 +665,5 @@ export const toolDescriptions: Record<string, { howItWorks: string; whyUse: stri
       "Email subject lines determine whether your email gets opened or ignored. A good subject line can double your open rate. This free email subject line generator produces 3 ready-to-test options for any campaign type in seconds — helping you A/B test without spending hours brainstorming.",
   },
 };
+
+export const toolDescriptions = { ...base_toolDescriptions, ...newToolDescriptions };

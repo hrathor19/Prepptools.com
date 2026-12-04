@@ -1,19 +1,10 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import {
-  ChevronRight, ArrowLeft, ChevronDown,
-  AlignLeft, CaseSensitive, FileText, Repeat,
-  Percent, Receipt, Calculator, Ruler, Thermometer, Scale,
-  Landmark, TrendingUp, Activity, Cake, Flame,
-  Braces, Binary, ShieldCheck, Pipette, CalendarDays,
-  Type, ArrowLeftRight, Heart, Code2, Palette, Clock,
-  ImageDown, FilePlus2, Scissors, PackageOpen, RotateCw,
-  FileX, Stamp, FileImage, Minimize2, Maximize2, RefreshCw,
-  FlipHorizontal, Keyboard, Wand2, SpellCheck, ScanText, IndianRupee,
-  GraduationCap, Banknote, CalendarClock, Users, Briefcase,
-  Sparkles, Megaphone, Hash, UserCircle2, Mail,
-} from "lucide-react";
-import { getToolBySlug, getCategoryById, getToolsByCategory, tools } from "@/lib/tools-data";
+import { ChevronRight, ArrowLeft, ChevronDown, Calculator, TrendingUp, Type, ArrowLeftRight, Heart, Code2, Palette, Clock, FileImage, Sparkles } from "lucide-react";
+import { getToolBySlug, getCategoryById, getToolsByCategory, isMostUsed, tools, type Tool } from "@/lib/tools-data";
+import MostUsedBadge from "@/components/MostUsedBadge";
+import { getVariant, getVariantsOf, toolVariants } from "@/lib/tool-variants";
+import ToolIcon from "@/components/ToolIcon";
 import { toolDescriptions } from "@/lib/tool-descriptions";
 import { faqData } from "@/lib/faq-data";
 import { alsoUsed } from "@/lib/also-used-data";
@@ -23,54 +14,6 @@ import ToolRating from "@/components/ToolRating";
 import FavouriteToolButton from "@/components/tools/FavouriteToolButton";
 import ToolRunner from "./ToolRunner";
 
-const iconMap: Record<string, React.ReactNode> = {
-  AlignLeft: <AlignLeft className="w-7 h-7" />,
-  CaseSensitive: <CaseSensitive className="w-7 h-7" />,
-  FileText: <FileText className="w-7 h-7" />,
-  Repeat: <Repeat className="w-7 h-7" />,
-  Percent: <Percent className="w-7 h-7" />,
-  Receipt: <Receipt className="w-7 h-7" />,
-  Calculator: <Calculator className="w-7 h-7" />,
-  Ruler: <Ruler className="w-7 h-7" />,
-  Thermometer: <Thermometer className="w-7 h-7" />,
-  Scale: <Scale className="w-7 h-7" />,
-  Landmark: <Landmark className="w-7 h-7" />,
-  TrendingUp: <TrendingUp className="w-7 h-7" />,
-  Activity: <Activity className="w-7 h-7" />,
-  Cake: <Cake className="w-7 h-7" />,
-  Flame: <Flame className="w-7 h-7" />,
-  Braces: <Braces className="w-7 h-7" />,
-  Binary: <Binary className="w-7 h-7" />,
-  ShieldCheck: <ShieldCheck className="w-7 h-7" />,
-  Pipette: <Pipette className="w-7 h-7" />,
-  CalendarDays: <CalendarDays className="w-7 h-7" />,
-  ImageDown: <ImageDown className="w-7 h-7" />,
-  FilePlus2: <FilePlus2 className="w-7 h-7" />,
-  Scissors: <Scissors className="w-7 h-7" />,
-  PackageOpen: <PackageOpen className="w-7 h-7" />,
-  RotateCw: <RotateCw className="w-7 h-7" />,
-  FileX: <FileX className="w-7 h-7" />,
-  Stamp: <Stamp className="w-7 h-7" />,
-  FileImage: <FileImage className="w-7 h-7" />,
-  Minimize2: <Minimize2 className="w-7 h-7" />,
-  Maximize2: <Maximize2 className="w-7 h-7" />,
-  RefreshCw: <RefreshCw className="w-7 h-7" />,
-  FlipHorizontal: <FlipHorizontal className="w-7 h-7" />,
-  Keyboard: <Keyboard className="w-7 h-7" />,
-  Wand2: <Wand2 className="w-7 h-7" />,
-  SpellCheck: <SpellCheck className="w-7 h-7" />,
-  ScanText: <ScanText className="w-7 h-7" />,
-  IndianRupee: <IndianRupee className="w-7 h-7" />,
-  GraduationCap: <GraduationCap className="w-7 h-7" />,
-  Banknote: <Banknote className="w-7 h-7" />,
-  CalendarClock: <CalendarClock className="w-7 h-7" />,
-  Briefcase: <Briefcase className="w-7 h-7" />,
-  Sparkles: <Sparkles className="w-7 h-7" />,
-  Megaphone: <Megaphone className="w-7 h-7" />,
-  Hash: <Hash className="w-7 h-7" />,
-  UserCircle2: <UserCircle2 className="w-7 h-7" />,
-  Mail: <Mail className="w-7 h-7" />,
-};
 
 const categoryIconMap: Record<string, React.ReactNode> = {
   text: <Type className="w-4 h-4" />,
@@ -86,39 +29,55 @@ const categoryIconMap: Record<string, React.ReactNode> = {
   "ai-tools": <Sparkles className="w-4 h-4" />,
 };
 
-function getUsageCount(slug: string): string {
-  let hash = 0;
-  for (let i = 0; i < slug.length; i++) hash = (hash * 31 + slug.charCodeAt(i)) >>> 0;
-  const base = 4200 + (hash % 91800);
-  const daysSeed = Math.floor(Date.now() / (1000 * 60 * 60 * 24 * 7));
-  const count = base + (daysSeed % 300);
-  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
-  return String(count);
-}
 
 export async function generateStaticParams() {
-  return tools.map((t) => ({ slug: t.slug }));
+  return [...tools.map((t) => ({ slug: t.slug })), ...toolVariants.map((v) => ({ slug: v.slug }))];
+}
+
+/** Resolves a tool or a keyword variant page to what the page renders. */
+function resolve(slug: string) {
+  const variant = getVariant(slug);
+  if (variant) {
+    const parent = getToolBySlug(variant.parent);
+    if (!parent) return null;
+    const tool: Tool = { ...parent, slug: variant.slug, name: variant.name, description: variant.description, tags: variant.tags };
+    return {
+      tool, parent, variant, componentSlug: parent.slug, preset: variant.preset,
+      title: variant.title,
+      faqs: variant.faqs,
+      description: { howItWorks: variant.howItWorks, whyUse: variant.whyUse },
+    };
+  }
+  const tool = getToolBySlug(slug);
+  if (!tool) return null;
+  return {
+    tool, parent: tool, variant: undefined, componentSlug: slug, preset: undefined,
+    title: `${tool.name} — Free Online Tool`,
+    faqs: faqData[slug] ?? [],
+    description: toolDescriptions[slug],
+  };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const tool = getToolBySlug(slug);
-  if (!tool) return { title: "Tool Not Found" };
+  const r = resolve(slug);
+  if (!r) return { title: "Tool Not Found" };
+  const { tool } = r;
   const url = `https://www.prepptools.com/tools/${slug}`;
   return {
-    title: `${tool.name} — Free Online Tool`,
+    title: r.title,
     description: tool.description,
     keywords: [...tool.tags, tool.name, "free online", "PreppTools"],
     alternates: { canonical: url },
     openGraph: {
-      title: `${tool.name} — Free Online Tool`,
+      title: r.title,
       description: tool.description,
       url,
       type: "website",
     },
     twitter: {
       card: "summary",
-      title: `${tool.name} — Free Online Tool`,
+      title: r.title,
       description: tool.description,
     },
   };
@@ -126,18 +85,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const tool = getToolBySlug(slug);
-  if (!tool) notFound();
-  const usageCount = getUsageCount(slug);
+  const r = resolve(slug);
+  if (!r) notFound();
+  const { tool, parent, variant, componentSlug, preset } = r;
+  const presetChips = getVariantsOf(parent.slug).filter((v) => v.slug !== slug);
 
   const category = getCategoryById(tool.category);
   const related = getToolsByCategory(tool.category)
     .filter((t) => t.slug !== tool.slug)
     .slice(0, 3);
 
-  const faqs = faqData[slug] ?? [];
+  const faqs = r.faqs;
+  const description = r.description;
 
-  const alsoUsedSlugs = alsoUsed[slug] ?? [];
+  const alsoUsedSlugs = alsoUsed[componentSlug] ?? [];
   const alsoUsedTools = alsoUsedSlugs
     .map((s) => getToolBySlug(s))
     .filter((t) => t !== undefined)
@@ -183,16 +144,22 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           {category?.name}
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
+        {variant && (
+          <>
+            <Link href={`/tools/${parent.slug}`} className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors">{parent.name}</Link>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </>
+        )}
         <span className="text-gray-600 dark:text-gray-300 font-medium">{tool.name}</span>
       </nav>
 
       {/* Tool Header */}
       <div className="flex items-start gap-4 mb-8">
         <div className={`flex-shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center ${category?.bgColor ?? "bg-blue-50"} ${category?.color ?? "text-blue-600"}`}>
-          {iconMap[tool.icon] ?? <Calculator className="w-7 h-7" />}
+          <ToolIcon name={tool.icon} className="w-7 h-7" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
             <Link
               href={`/tools?category=${tool.category}`}
               className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full ${category?.bgColor} ${category?.color} ${category?.borderColor} border`}
@@ -203,10 +170,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             <span className="text-xs bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border border-green-200 dark:border-green-700 px-2.5 py-1 rounded-full font-medium">
               Free
             </span>
-            <span className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">
-              <Users className="w-3.5 h-3.5" />
-              {usageCount} uses this week
-            </span>
+            {isMostUsed(parent.slug) && <MostUsedBadge size="md" />}
           </div>
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -220,19 +184,38 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
 
       {/* Tool Panel */}
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 mb-10">
-        <ToolRunner slug={slug} />
+        <ToolRunner slug={componentSlug} preset={preset} />
       </div>
 
+      {/* Popular presets (keyword pages for this tool) */}
+      {presetChips.length > 0 && (
+        <div className="-mt-6 mb-10">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">Popular presets</p>
+          <div className="flex flex-wrap gap-2">
+            {variant && (
+              <Link href={`/tools/${parent.slug}`} className="text-sm px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-blue-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                {parent.name}
+              </Link>
+            )}
+            {presetChips.map((v) => (
+              <Link key={v.slug} href={`/tools/${v.slug}`} className="text-sm px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-blue-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                {v.chip}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* SEO Description */}
-      {toolDescriptions[slug] && (
+      {description && (
         <div className="bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 mb-8 space-y-5">
           <div>
             <h2 className="text-base font-bold text-gray-900 dark:text-white mb-2">How it works</h2>
-            <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{toolDescriptions[slug].howItWorks}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{description.howItWorks}</p>
           </div>
           <div>
             <h2 className="text-base font-bold text-gray-900 dark:text-white mb-2">Why use this tool?</h2>
-            <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{toolDescriptions[slug].whyUse}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{description.whyUse}</p>
           </div>
         </div>
       )}
@@ -262,9 +245,9 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
 
       {/* Rating + Feedback */}
       <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl px-5 py-4 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
-        <ToolRating slug={slug} />
+        <ToolRating slug={componentSlug} />
         <span className="hidden sm:block w-px h-6 bg-gray-200 dark:bg-gray-600" />
-        <FeedbackWidget slug={slug} />
+        <FeedbackWidget slug={componentSlug} />
       </div>
 
       {/* Back link */}

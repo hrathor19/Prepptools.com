@@ -5,7 +5,8 @@ import { rateLimitByIp } from "@/lib/rate-limit";
 // Privacy-friendly analytics sink. Stores no IP, no user id, no cookies.
 // Always answers 204 so it never leaks errors or slows the page.
 
-const TYPES = new Set(["view", "search", "checkout_start"]);
+const TYPES = new Set(["view", "search", "checkout_start", "tool_error"]);
+const SLUG = /^[a-z0-9-]{1,80}$/;
 const BOT_UA = /bot|crawl|spider|slurp|preview|headless|lighthouse|pingdom|monitor|curl|wget|python|axios|node-fetch|go-http/i;
 
 const noContent = () => new Response(null, { status: 204 });
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
 
     const ref = str(body.ref, 120) || null;
     if (type !== "view" && !ref) return noContent();
+    if (type === "tool_error" && !SLUG.test(ref ?? "")) return noContent();
 
     const sid = str(body.sid, 64) || null;
     const results = Number.isInteger(body.results) && body.results >= 0 && body.results < 100000 ? body.results : null;

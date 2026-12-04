@@ -34,24 +34,30 @@ export default function CurrencyConverter() {
   const [from, setFrom] = useState("USD");
   const [to, setTo] = useState("INR");
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     const fetchRates = async () => {
       try {
         setLoading(true);
         setFetchError("");
-        const res = await fetch("https://api.frankfurter.app/latest?base=USD");
+        // Frankfurter (European Central Bank reference rates). Its old
+        // api.frankfurter.app host now redirects, which breaks browser fetches.
+        const res = await fetch("https://api.frankfurter.dev/v1/latest?base=USD");
         if (!res.ok) throw new Error("Failed to fetch");
         const data = await res.json();
         setRates({ USD: 1, ...data.rates });
         setLastUpdated(data.date);
       } catch {
-        setFetchError("Unable to fetch exchange rates. Please try again later.");
+        setFetchError(navigator.onLine === false
+          ? "You appear to be offline. Connect to the internet to load exchange rates."
+          : "Unable to fetch exchange rates right now.");
       } finally {
         setLoading(false);
       }
     };
     fetchRates();
-  }, []);
+  }, [attempt]);
 
   const getRate = (currency: string) => {
     if (!rates) return 1;
@@ -80,8 +86,11 @@ export default function CurrencyConverter() {
         </div>
       )}
       {fetchError && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-600">
-          {fetchError}
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-600 flex flex-wrap items-center justify-between gap-3">
+          <span>{fetchError}</span>
+          <button onClick={() => setAttempt((n) => n + 1)} className="rounded-lg bg-white border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">
+            Try again
+          </button>
         </div>
       )}
       {!loading && !fetchError && (

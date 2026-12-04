@@ -147,7 +147,9 @@ export const categories: Category[] = [
   },
 ];
 
-export const tools: Tool[] = [
+import { newTools } from "./tools-new";
+
+const baseTools: Tool[] = [
   // Text Tools
   {
     slug: "word-counter",
@@ -411,7 +413,7 @@ export const tools: Tool[] = [
   {
     slug: "lock-pdf",
     name: "Lock PDF",
-    description: "Password-protect a PDF to restrict viewing and editing.",
+    description: "Password-protect a PDF with AES-256 encryption, right in your browser.",
     category: "pdf",
     icon: "Lock",
     tags: ["lock pdf", "password protect pdf", "encrypt pdf", "secure pdf"],
@@ -573,18 +575,10 @@ export const tools: Tool[] = [
   {
     slug: "pdf-to-word",
     name: "PDF to Word",
-    description: "Extract content from a PDF and download it as an editable Word-compatible .rtf file.",
+    description: "Extract the text of a PDF into an editable Word (.docx) file with paragraphs and headings. Layout, images and tables aren't kept.",
     category: "office",
     icon: "FileInput",
     tags: ["pdf to word", "pdf to docx", "pdf to rtf", "convert pdf"],
-  },
-  {
-    slug: "ppt-to-pdf",
-    name: "PowerPoint to PDF",
-    description: "Convert .pptx PowerPoint presentations to PDF. (Coming soon — requires server-side rendering)",
-    category: "office",
-    icon: "PresentationIcon",
-    tags: ["ppt to pdf", "pptx to pdf", "powerpoint", "presentation"],
   },
   // Text Tools — new
   {
@@ -1014,8 +1008,8 @@ export const tools: Tool[] = [
   },
   {
     slug: "plagiarism-checker",
-    name: "Plagiarism Checker",
-    description: "Compare two texts and detect similarity, matching sentences, and shared content percentage instantly.",
+    name: "Plagiarism Checker — Compare Two Texts",
+    description: "Compare your text with a source you paste to find copied phrases and paraphrased sentences. Checks two texts against each other, not the web.",
     category: "text",
     icon: "ScanText",
     featured: true,
@@ -1123,6 +1117,8 @@ export const tools: Tool[] = [
   },
 ];
 
+export const tools: Tool[] = [...baseTools, ...newTools];
+
 export function getCategoryById(id: string): Category | undefined {
   return categories.find((c) => c.id === id);
 }
@@ -1150,6 +1146,29 @@ const POPULAR_TOOL_SLUGS = [
   "bmi-calculator",
   "currency-converter",
 ];
+
+/**
+ * Tools with consistently high everyday search demand (global + India),
+ * shown with a "Most used" badge. Curated from search-demand knowledge —
+ * revisit with real Search Console / admin analytics data.
+ */
+const MOST_USED_SLUGS = new Set([
+  // PDF
+  "image-to-pdf", "merge-pdf", "compress-pdf", "pdf-to-word", "word-to-pdf",
+  "split-pdf", "pdf-to-image", "edit-pdf", "unlock-pdf",
+  // Image
+  "compress-image", "resize-image", "background-remover", "image-to-text",
+  "passport-photo-maker", "convert-image",
+  // Calculators & finance
+  "percentage-calculator", "age-calculator", "bmi-calculator", "loan-calculator",
+  "sip-calculator", "gst-calculator", "cgpa-calculator", "scientific-calculator",
+  "currency-converter",
+  // Text, dev & everyday
+  "word-counter", "case-converter", "fancy-text-generator", "json-formatter",
+  "password-generator", "qr-code-generator", "typing-speed-test", "spin-the-wheel",
+]);
+
+export const isMostUsed = (slug: string) => MOST_USED_SLUGS.has(slug);
 
 export function getPopularTools(): Tool[] {
   return POPULAR_TOOL_SLUGS

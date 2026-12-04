@@ -102,6 +102,10 @@ export default function ImageColorPicker() {
       {!imgSrc ? (
         <div
           onClick={() => fileInputRef.current?.click()}
+          role="button"
+          tabIndex={0}
+          aria-label="Choose an image to pick colours from"
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInputRef.current?.click(); } }}
           className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-gray-300 rounded-2xl px-6 py-10 cursor-pointer hover:border-violet-400 hover:bg-violet-50/30 transition-colors bg-gray-50"
         >
           <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-white border border-gray-200">

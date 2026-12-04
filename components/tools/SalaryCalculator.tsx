@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { newRegimeTax, NEW_REGIME_FY, NEW_REGIME_STANDARD_DEDUCTION } from "@/lib/finance/income-tax";
 
 export default function SalaryCalculator() {
   const [ctc, setCtc] = useState("");
   const [result, setResult] = useState<{
     basic: number; hra: number; specialAllowance: number;
-    employeePF: number; employerPF: number; professionalTax: number;
+    employeePF: number; employerPF: number; professionalTax: number; incomeTax: number;
     grossMonthly: number; monthlyDeductions: number; monthlyInHand: number;
     annualInHand: number;
   } | null>(null);
@@ -27,10 +29,14 @@ export default function SalaryCalculator() {
     const professionalTax = 200 * 12;
     const specialAllowance = annual - basic - hra - employerPF;
     const grossMonthly = annual / 12;
-    const monthlyDeductions = (employeePF + professionalTax) / 12;
+    // Income tax (TDS) under the default new regime: gross salary (CTC minus
+    // employer PF) minus the standard deduction. Professional tax isn't
+    // deductible in the new regime.
+    const incomeTax = newRegimeTax(annual - employerPF - NEW_REGIME_STANDARD_DEDUCTION).total;
+    const monthlyDeductions = (employeePF + professionalTax + incomeTax) / 12;
     const monthlyInHand = grossMonthly - monthlyDeductions - employerPF / 12;
     const annualInHand = monthlyInHand * 12;
-    setResult({ basic, hra, specialAllowance, employeePF, employerPF, professionalTax, grossMonthly, monthlyDeductions, monthlyInHand, annualInHand });
+    setResult({ basic, hra, specialAllowance, employeePF, employerPF, professionalTax, incomeTax, grossMonthly, monthlyDeductions, monthlyInHand, annualInHand });
   };
 
   const fmt = (n: number) =>
@@ -44,6 +50,7 @@ export default function SalaryCalculator() {
         { label: "Employee PF", annual: result.employeePF, monthly: result.employeePF / 12, note: "12% of Basic (deduction)" },
         { label: "Employer PF", annual: result.employerPF, monthly: result.employerPF / 12, note: "12% of Basic (part of CTC)" },
         { label: "Professional Tax", annual: result.professionalTax, monthly: 200, note: "₹200/month (deduction)" },
+        { label: "Income Tax (TDS)", annual: result.incomeTax, monthly: result.incomeTax / 12, note: `New regime, ${NEW_REGIME_FY} (deduction)` },
       ]
     : [];
 
@@ -113,7 +120,11 @@ export default function SalaryCalculator() {
               </tfoot>
             </table>
           </div>
-          <p className="text-xs text-gray-400">* This is a simplified estimate. Actual take-home may vary based on tax regime, exemptions, and employer policies.</p>
+          <p className="text-xs text-gray-400">
+            * Estimate assuming the default new tax regime ({NEW_REGIME_FY}) with the ₹75,000 standard deduction. Old-regime deductions (80C, HRA) can change your tax —
+            compare both in the <Link href="/tools/tax-regime-calculator" className="underline hover:text-blue-600">Tax Regime Calculator</Link>, or set your own salary split in the{" "}
+            <Link href="/tools/in-hand-salary-calculator" className="underline hover:text-blue-600">In-Hand Salary Calculator</Link>.
+          </p>
         </div>
       )}
     </div>

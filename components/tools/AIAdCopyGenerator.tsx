@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Check, RefreshCw } from "lucide-react";
+import { Copy, Check, RefreshCw, Loader2 } from "lucide-react";
+import { useAIGenerate, AISourceNote } from "./shared/useAIGenerate";
 
 const PLATFORMS = ["Google Ads", "Facebook", "Instagram", "LinkedIn"];
 const TONES = ["Professional", "Casual", "Urgent", "Inspiring", "Humorous"];
@@ -97,12 +98,17 @@ export default function AIAdCopyGenerator() {
   const [tone, setTone]         = useState("Professional");
   const [result, setResult]     = useState<AdCopy | null>(null);
   const [copied, setCopied]     = useState(false);
+  const ai = useAIGenerate<AdCopy>("ad-copy");
 
   const isReady = product && audience && benefit;
 
   function handleGenerate() {
-    if (!isReady) return;
-    setResult(generate(product, audience, benefit, platform, tone));
+    if (!isReady || ai.loading) return;
+    ai.run(
+      { product, audience, benefit, platform, tone },
+      () => generate(product, audience, benefit, platform, tone),
+      setResult,
+    );
   }
 
   function copy() {
@@ -161,18 +167,21 @@ export default function AIAdCopyGenerator() {
         </div>
       </div>
 
-      <button onClick={handleGenerate} disabled={!isReady}
-        className="w-full bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors"
+      <button onClick={handleGenerate} disabled={!isReady || ai.loading}
+        className="w-full flex items-center justify-center gap-2 bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors"
       >
-        Generate Ad Copy
+        {ai.loading && <Loader2 className="w-4 h-4 animate-spin" />}
+        {ai.loading ? "Writing…" : "Generate Ad Copy"}
       </button>
+
+      {ai.error && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3">{ai.error}</p>}
 
       {result && (
         <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Your {platform} Ad Copy</p>
             <div className="flex gap-2">
-              <button onClick={handleGenerate} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 transition-colors">
+              <button onClick={handleGenerate} disabled={ai.loading} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 disabled:opacity-50 transition-colors">
                 <RefreshCw className="w-3.5 h-3.5" /> Regenerate
               </button>
               <button onClick={copy} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 transition-colors">
@@ -195,6 +204,7 @@ export default function AIAdCopyGenerator() {
               <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">{result.cta}</p>
             </div>
           </div>
+          <AISourceNote source={ai.source} note={ai.note} />
           <p className="text-xs text-gray-400 pt-2 border-t border-gray-200 dark:border-gray-700">
             Tip: A/B test the headline and CTA — small tweaks often produce 20–40% better click-through rates.
           </p>

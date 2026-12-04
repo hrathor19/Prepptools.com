@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Check, Wand2 } from "lucide-react";
+import { Copy, Check, Wand2, Loader2, RefreshCw } from "lucide-react";
+import { useAIGenerate, AISourceNote } from "./shared/useAIGenerate";
 
 type Platform = "chatgpt" | "claude" | "midjourney" | "dalle" | "gemini" | "stable-diffusion";
 type Tone = "professional" | "casual" | "creative" | "academic" | "persuasive" | "humorous";
@@ -118,12 +119,19 @@ export default function AIPromptGenerator() {
 
   const isImage = isImagePlatform(platform);
 
+  const ai = useAIGenerate<{ prompt: string }>("prompt");
+
   function generate() {
-    if (!topic.trim()) return;
-    const prompt = isImage
-      ? generateImagePrompt(platform, topic, imageStyle, context)
-      : generateTextPrompt(platform, topic, tone, format, length, context);
-    setResult(prompt);
+    if (!topic.trim() || ai.loading) return;
+    ai.run(
+      { platform, topic, context, tone, format, length, imageStyle },
+      () => ({
+        prompt: isImage
+          ? generateImagePrompt(platform, topic, imageStyle, context)
+          : generateTextPrompt(platform, topic, tone, format, length, context),
+      }),
+      (r) => setResult(r.prompt),
+    );
   }
 
   async function copy() {
@@ -231,16 +239,27 @@ export default function AIPromptGenerator() {
 
       <button
         onClick={generate}
-        disabled={!topic.trim()}
+        disabled={!topic.trim() || ai.loading}
         className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white px-6 py-3 rounded-xl font-semibold text-sm transition-colors"
       >
-        <Wand2 className="w-4 h-4" /> Generate Prompt
+        {ai.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+        {ai.loading ? "Writing prompt…" : "Generate Prompt"}
       </button>
+
+      {ai.error && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3">{ai.error}</p>}
 
       {result && (
         <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-purple-700 dark:text-purple-300">Generated Prompt</p>
+            <div className="flex items-center gap-2">
+            <button
+              onClick={generate}
+              disabled={ai.loading}
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-gray-800 border border-purple-200 dark:border-purple-600 text-purple-700 dark:text-purple-300 hover:bg-purple-50 disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Regenerate
+            </button>
             <button
               onClick={copy}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-gray-800 border border-purple-200 dark:border-purple-600 text-purple-700 dark:text-purple-300 hover:bg-purple-50 transition-colors"
@@ -248,8 +267,10 @@ export default function AIPromptGenerator() {
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? "Copied!" : "Copy"}
             </button>
+            </div>
           </div>
           <pre className="text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap font-sans leading-relaxed">{result}</pre>
+          <AISourceNote source={ai.source} note={ai.note} />
         </div>
       )}
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Check, RefreshCw } from "lucide-react";
+import { Copy, Check, RefreshCw, Loader2 } from "lucide-react";
+import { useAIGenerate, AISourceNote } from "./shared/useAIGenerate";
 
 const PLATFORMS = ["Instagram", "Twitter / X", "LinkedIn", "GitHub", "YouTube"];
 const TONES = ["Professional", "Witty", "Inspiring", "Casual", "Bold"];
@@ -63,12 +64,17 @@ export default function AIBioGenerator() {
   const [tone, setTone]         = useState("Professional");
   const [bio, setBio]           = useState("");
   const [copied, setCopied]     = useState(false);
+  const ai = useAIGenerate<{ bio: string }>("bio");
 
   const isReady = role && skills;
 
   function generate() {
-    if (!isReady) return;
-    setBio(generateBio(name, role, skills, platform, tone));
+    if (!isReady || ai.loading) return;
+    ai.run(
+      { name, role, skills, platform, tone },
+      () => ({ bio: generateBio(name, role, skills, platform, tone) }),
+      (r) => setBio(r.bio),
+    );
   }
 
   function copy() {
@@ -126,18 +132,21 @@ export default function AIBioGenerator() {
         </div>
       </div>
 
-      <button onClick={generate} disabled={!isReady}
-        className="w-full bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors"
+      <button onClick={generate} disabled={!isReady || ai.loading}
+        className="w-full flex items-center justify-center gap-2 bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors"
       >
-        Generate Bio
+        {ai.loading && <Loader2 className="w-4 h-4 animate-spin" />}
+        {ai.loading ? "Writing…" : "Generate Bio"}
       </button>
+
+      {ai.error && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3">{ai.error}</p>}
 
       {bio && (
         <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Your {platform} Bio</p>
             <div className="flex gap-2">
-              <button onClick={generate} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 transition-colors">
+              <button onClick={generate} disabled={ai.loading} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 disabled:opacity-50 transition-colors">
                 <RefreshCw className="w-3.5 h-3.5" /> Regenerate
               </button>
               <button onClick={copy} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-fuchsia-600 transition-colors">
@@ -147,6 +156,8 @@ export default function AIBioGenerator() {
             </div>
           </div>
           <pre className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed whitespace-pre-wrap font-sans">{bio}</pre>
+          <p className="mt-2 text-xs text-gray-400 tabular-nums">{bio.length} characters</p>
+          <div className="mt-2"><AISourceNote source={ai.source} note={ai.note} /></div>
           <p className="text-xs text-gray-400 mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
             Tip: Add a link, emoji, or location line to make your bio feel more complete and personal.
           </p>
