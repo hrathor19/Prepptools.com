@@ -244,3 +244,16 @@ html {
   border-color: var(--prose-border);
   margin: 2rem 0;
 }
+
+/* ── Resume builder: print only the resume (see components/resume/ResumeSheet.tsx) ── */
+#resume-print-root { display: none; }
+@media print {
+  body:has(#resume-print-root) > *:not(#resume-print-root) { display: none !important; }
+  body:has(#resume-print-root) { background: #fff !important; margin: 0 !important; min-height: 0 !important; }
+  #resume-print-root { display: block !important; page: resume; }
+  /* 1123px is exactly 297mm; trim a hair so rounding never spills a blank page. */
+  #resume-print-root > div { width: 210mm !important; min-height: 296.5mm !important; }
+}
+/* Named page, so only the resume loses print margins (margin 0 also stops
+   the browser adding its own header/footer text). */
+@page resume { size: A4; margin: 0; }

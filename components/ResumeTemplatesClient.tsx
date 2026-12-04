@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, CheckCircle2, ArrowRight, FileText, Loader2 } from "lucide-react";
+import { Download, CheckCircle2, ArrowRight, FileText, Loader2, PenLine } from "lucide-react";
 
-type ResumeContent = {
+export type ResumeContent = {
   name: string;
   contact: string;
   summary: string;
@@ -15,7 +15,7 @@ type ResumeContent = {
   projects?: { name: string; bullets: string[] }[];
 };
 
-type Template = {
+export type Template = {
   id: string;
   name: string;
   desc: string;
@@ -28,7 +28,7 @@ type Template = {
   content: ResumeContent;
 };
 
-const templates: Template[] = [
+export const templates: Template[] = [
   {
     id: "classic-professional",
     name: "Classic Professional",
@@ -496,7 +496,7 @@ export default function ResumeTemplatesClient() {
           ATS-Friendly Resume Templates
         </h1>
         <p className="text-gray-500 dark:text-gray-400 max-w-xl mx-auto leading-relaxed">
-          12 templates built to pass Applicant Tracking Systems. Download instantly as PDF — pre-filled with role-specific content and keywords. No sign-up needed.
+          12 templates built to pass Applicant Tracking Systems, pre-filled with role-specific content and keywords. Download as a Word file, or edit online in a designed template and download a PDF. No sign-up needed.
         </p>
       </div>
 
@@ -585,14 +585,22 @@ function TemplateCard({ t, downloading, onDownload }: { t: Template; downloading
           </li>
         ))}
       </ul>
-      <button
-        onClick={() => onDownload(t)}
-        disabled={isLoading}
-        className={`inline-flex items-center gap-2 bg-white dark:bg-gray-800 border ${t.border} ${t.color} font-semibold text-sm px-4 py-2 rounded-xl hover:shadow-sm transition-all disabled:opacity-60`}
-      >
-        {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-        {isLoading ? "Generating…" : "Download .docx"}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href={`/resume-builder?sample=${t.id}`}
+          className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2 rounded-xl transition-colors"
+        >
+          <PenLine className="w-4 h-4" /> Edit online
+        </Link>
+        <button
+          onClick={() => onDownload(t)}
+          disabled={isLoading}
+          className={`inline-flex items-center gap-2 bg-white dark:bg-gray-800 border ${t.border} ${t.color} font-semibold text-sm px-4 py-2 rounded-xl hover:shadow-sm transition-all disabled:opacity-60`}
+        >
+          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+          {isLoading ? "Generating…" : "Download .docx"}
+        </button>
+      </div>
     </div>
   );
 }

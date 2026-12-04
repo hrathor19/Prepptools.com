@@ -1,800 +1,515 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Trash2, Download, Loader2, ChevronLeft, ChevronRight, Eye, Edit3, FileText } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Plus, Trash2, Download, Loader2, ChevronLeft, ChevronRight, Eye, Edit3, FileText, LayoutGrid,
+  ArrowUp, ArrowDown, Check, X, Sparkles, FilePlus2, AlertTriangle, RotateCcw, Info,
+} from "lucide-react";
+import { TEMPLATES, getTemplate, type TemplateMeta } from "@/components/resume/templates";
+import { ResumeSheet, PrintRoot, printResume } from "@/components/resume/ResumeSheet";
+import { downloadDocx } from "@/components/resume/docx";
+import { roleSamples, getRoleSample } from "@/lib/resume/samples";
+import { emptyResume, normalise, uid, type Edu, type Exp, type Proj, type ResumeData, type Skill } from "@/lib/resume/types";
 
-// ── Types ──────────────────────────────────────────────────────────────────────
-type Exp   = { id: string; title: string; company: string; location: string; period: string; bullets: string };
-type Edu   = { id: string; degree: string; university: string; year: string; gpa: string };
-type Skill = { id: string; category: string; items: string };
-type Proj  = { id: string; name: string; bullets: string };
+const STORAGE_KEY = "pt_resume_v2";
+const STEPS = ["Personal", "Summary", "Experience", "Education", "Skills", "Extras"] as const;
 
-type ResumeData = {
-  name: string; email: string; phone: string; linkedin: string; github: string; location: string;
-  summary: string;
-  experience: Exp[];
-  education: Edu[];
-  skills: Skill[];
-  projects: Proj[];
-  certifications: string;
-};
+type Draft = { templateId: string; accent: string; data: ResumeData; updatedAt: number };
 
-type StrKey = keyof Pick<ResumeData, "name"|"email"|"phone"|"linkedin"|"github"|"location"|"summary"|"certifications">;
-
-const uid = () => Math.random().toString(36).slice(2, 9);
-
-const INIT: ResumeData = {
-  name: "", email: "", phone: "", linkedin: "", github: "", location: "",
-  summary: "",
-  experience: [{ id: uid(), title: "", company: "", location: "", period: "", bullets: "" }],
-  education:  [{ id: uid(), degree: "", university: "", year: "", gpa: "" }],
-  skills:     [{ id: uid(), category: "Technical Skills", items: "" }],
-  projects:   [],
-  certifications: "",
-};
-
-const STEPS = ["Personal", "Summary", "Experience", "Education", "Skills", "Extras"];
-
-// ── Shared styles ──────────────────────────────────────────────────────────────
-const inp = "w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400 dark:placeholder:text-gray-500 transition-colors";
-const lbl = "block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1";
-
-function F({ l, children }: { l: string; children: React.ReactNode }) {
-  return <div><label className={lbl}>{l}</label>{children}</div>;
+function loadDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    const data = normalise(d?.data);
+    if (!data) return null;
+    const t = getTemplate(d.templateId);
+    const accent = typeof d.accent === "string" && /^#[0-9a-f]{6}$/i.test(d.accent) ? d.accent : t.accents[0];
+    return { templateId: t.id, accent, data, updatedAt: Number(d.updatedAt) || 0 };
+  } catch {
+    return null;
+  }
 }
 
-// ── Main ───────────────────────────────────────────────────────────────────────
+const fileBase = (d: ResumeData) => `${(d.name.trim() || "my").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-resume`;
+
+// ── Main ─────────────────────────────────────────────────────────────────────
 export default function ResumeBuilderClient() {
-  const [step, setStep]       = useState(0);
-  const [data, setData]       = useState<ResumeData>(INIT);
-  const [mTab, setMTab]       = useState<"edit"|"preview">("edit");
-  const [loading, setLoading]       = useState(false);
-  const [loadingPdf, setLoadingPdf] = useState(false);
+  const [phase, setPhase] = useState<"gallery" | "editor">("gallery");
+  const [templateId, setTemplateId] = useState(TEMPLATES[0].id);
+  const [accent, setAccent] = useState(TEMPLATES[0].accents[0]);
+  const [data, setData] = useState<ResumeData>(emptyResume);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [preferredSample, setPreferredSample] = useState<string | null>(null);
+  const [pending, setPending] = useState<TemplateMeta | null>(null);
+  const [hydrated, setHydrated] = useState(false);
 
-  function str(k: StrKey) {
-    return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setData(d => ({ ...d, [k]: e.target.value }));
+  // Restore a saved draft and read ?template= / ?sample= deep links.
+  useEffect(() => {
+    const d = loadDraft();
+    const params = new URLSearchParams(window.location.search);
+    const sample = params.get("sample");
+    const tParam = params.get("template");
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from localStorage/URL after mount */
+    setDraft(d);
+    if (sample && getRoleSample(sample)) setPreferredSample(sample);
+    if (tParam && TEMPLATES.some((t) => t.id === tParam)) setPending(getTemplate(tParam));
+    else if (d && !sample) {
+      setTemplateId(d.templateId);
+      setAccent(d.accent);
+      setData(d.data);
+      setPhase("editor");
+    }
+    setHydrated(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  // Autosave while editing.
+  useEffect(() => {
+    if (!hydrated || phase !== "editor") return;
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ templateId, accent, data, updatedAt: Date.now() }));
+      } catch { /* storage full or blocked — keep working in memory */ }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [hydrated, phase, templateId, accent, data]);
+
+  const template = getTemplate(templateId);
+  const hasContent = useMemo(() => !!(data.name || data.summary || data.experience.some((e) => e.title || e.company)), [data]);
+
+  function chooseTemplate(t: TemplateMeta) {
+    // Coming from the editor: keep everything typed so far, just restyle.
+    if (hasContent) {
+      setTemplateId(t.id);
+      setAccent(t.accents.includes(accent) ? accent : t.accents[0]);
+      setPhase("editor");
+      return;
+    }
+    setPending(t);
   }
 
-  // Experience
-  const addExp = () => setData(d => ({ ...d, experience: [...d.experience, { id: uid(), title: "", company: "", location: "", period: "", bullets: "" }] }));
-  const delExp = (id: string) => setData(d => ({ ...d, experience: d.experience.filter(e => e.id !== id) }));
-  const setExp = (id: string, f: keyof Exp, v: string) => setData(d => ({ ...d, experience: d.experience.map(e => e.id === id ? { ...e, [f]: v } : e) }));
-
-  // Education
-  const addEdu = () => setData(d => ({ ...d, education: [...d.education, { id: uid(), degree: "", university: "", year: "", gpa: "" }] }));
-  const delEdu = (id: string) => setData(d => ({ ...d, education: d.education.filter(e => e.id !== id) }));
-  const setEdu = (id: string, f: keyof Edu, v: string) => setData(d => ({ ...d, education: d.education.map(e => e.id === id ? { ...e, [f]: v } : e) }));
-
-  // Skills
-  const addSkill = () => setData(d => ({ ...d, skills: [...d.skills, { id: uid(), category: "", items: "" }] }));
-  const delSkill = (id: string) => setData(d => ({ ...d, skills: d.skills.filter(s => s.id !== id) }));
-  const setSkill = (id: string, f: keyof Skill, v: string) => setData(d => ({ ...d, skills: d.skills.map(s => s.id === id ? { ...s, [f]: v } : s) }));
-
-  // Projects
-  const addProj = () => setData(d => ({ ...d, projects: [...d.projects, { id: uid(), name: "", bullets: "" }] }));
-  const delProj = (id: string) => setData(d => ({ ...d, projects: d.projects.filter(p => p.id !== id) }));
-  const setProj = (id: string, f: keyof Proj, v: string) => setData(d => ({ ...d, projects: d.projects.map(p => p.id === id ? { ...p, [f]: v } : p) }));
-
-  const contactStr = [data.email, data.phone, data.linkedin, data.github, data.location].filter(Boolean).join("  |  ");
-
-  async function download() {
-    setLoading(true);
-    try { await generateDocx(data, contactStr); } catch (e) { console.error(e); } finally { setLoading(false); }
+  function start(t: TemplateMeta, mode: "blank" | "sample" | "draft", sampleId?: string) {
+    setTemplateId(t.id);
+    setAccent(t.accents[0]);
+    if (mode === "blank") setData(emptyResume());
+    else if (mode === "sample") setData((getRoleSample(sampleId ?? t.sample) ?? getRoleSample(t.sample)!).data());
+    else if (draft) setData(draft.data);
+    setPending(null);
+    setPhase("editor");
+    window.history.replaceState(null, "", "/resume-builder");
+    window.scrollTo(0, 0);
   }
 
-  async function downloadPdf() {
-    setLoadingPdf(true);
-    try { await generatePdf(data, contactStr); } catch (e) { console.error(e); } finally { setLoadingPdf(false); }
+  return (
+    <>
+      {phase === "gallery" ? (
+        <Gallery
+          onChoose={chooseTemplate}
+          draft={hasContent ? null : draft}
+          editing={hasContent}
+          onContinue={() => {
+            if (hasContent) { setPhase("editor"); return; }
+            if (!draft) return;
+            setTemplateId(draft.templateId);
+            setAccent(draft.accent);
+            setData(draft.data);
+            setPhase("editor");
+          }}
+        />
+      ) : (
+        <Editor
+          template={template}
+          accent={accent}
+          setAccent={setAccent}
+          data={data}
+          setData={setData}
+          onChangeTemplate={() => { setPhase("gallery"); window.scrollTo(0, 0); }}
+          onReset={() => {
+            if (!confirm("Clear everything and start again? This removes your saved draft from this browser.")) return;
+            try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+            setDraft(null);
+            setData(emptyResume());
+            setPhase("gallery");
+          }}
+        />
+      )}
+      {pending && (
+        <StartDialog
+          template={pending}
+          draft={draft}
+          preferredSample={preferredSample}
+          onClose={() => setPending(null)}
+          onStart={(mode, sampleId) => start(pending, mode, sampleId)}
+        />
+      )}
+    </>
+  );
+}
+
+// ── Gallery ──────────────────────────────────────────────────────────────────
+const FILTERS = ["All", "ATS-safe", "Two-column", "Classic", "Modern", "Creative"] as const;
+
+function Gallery({ onChoose, draft, editing, onContinue }: {
+  onChoose: (t: TemplateMeta) => void; draft: Draft | null; editing: boolean; onContinue: () => void;
+}) {
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const samples = useMemo(() => Object.fromEntries(TEMPLATES.map((t) => [t.id, getRoleSample(t.sample)!.data()])), []);
+  const list = TEMPLATES.filter((t) => filter === "All" || t.layout === filter || t.style === filter);
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">Resume Builder · Free · No sign-up</p>
+          <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">Choose a resume template</h1>
+          <p className="mt-2 text-gray-500 dark:text-gray-400">
+            Pick a design, start blank or from an example for your role, and download a polished PDF. You can switch templates any time without losing your work.
+          </p>
+        </div>
+        {(draft || editing) && (
+          <button onClick={onContinue} className="inline-flex items-center gap-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40">
+            <Edit3 className="h-4 w-4" /> {editing ? "Back to editing" : "Continue your saved resume"}
+          </button>
+        )}
+      </div>
+
+      <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Filter templates">
+        {FILTERS.map((f) => (
+          <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}
+            className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${filter === f ? "border-blue-600 bg-blue-600 text-white" : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-blue-300"}`}>
+            {f}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        {list.map((t) => (
+          <article key={t.id} className="group flex flex-col">
+            <button onClick={() => onChoose(t)} aria-label={`Use the ${t.name} template`}
+              className="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-white shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:border-blue-400 group-hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <ResumeSheet template={t} data={samples[t.id]} accent={t.accents[0]} onePage />
+              <span className="absolute inset-0 flex items-end justify-center bg-gradient-to-t from-gray-900/60 via-gray-900/0 to-transparent pb-5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                <span className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow">{editing ? "Switch to this template" : "Use this template"}</span>
+              </span>
+            </button>
+            <div className="mt-3 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-gray-900 dark:text-white">{t.name}</h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{t.description}</p>
+              </div>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${t.layout === "ATS-safe" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300" : "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"}`}>
+                {t.layout}
+              </span>
+            </div>
+            <div className="mt-2 flex gap-1.5" aria-label="Accent colours">
+              {t.accents.map((c) => <span key={c} className="h-3 w-3 rounded-full ring-1 ring-black/10" style={{ background: c }} />)}
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <p className="mt-10 text-center text-sm text-gray-500 dark:text-gray-400">
+        Prefer a ready-made Word file? <Link href="/resume-templates" className="font-medium text-blue-600 hover:underline dark:text-blue-400">Browse role-specific templates</Link>
+        {" · "}Done? <Link href="/tools/ats-score" className="font-medium text-blue-600 hover:underline dark:text-blue-400">Check your ATS score</Link>
+      </p>
+    </div>
+  );
+}
+
+// ── Start dialog ─────────────────────────────────────────────────────────────
+function StartDialog({ template, draft, preferredSample, onClose, onStart }: {
+  template: TemplateMeta; draft: Draft | null; preferredSample: string | null;
+  onClose: () => void; onStart: (mode: "blank" | "sample" | "draft", sampleId?: string) => void;
+}) {
+  const [sampleId, setSampleId] = useState(preferredSample ?? template.sample);
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    dialog.current?.querySelector<HTMLElement>("button, select")?.focus();
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const option = "w-full text-left rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 transition-colors";
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-gray-900/50 p-0 sm:p-4" onClick={onClose}>
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="start-title" onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-white dark:bg-gray-900 p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">{template.name} template</p>
+            <h2 id="start-title" className="mt-1 text-xl font-bold text-gray-900 dark:text-white">How do you want to start?</h2>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="mt-5 space-y-3">
+          <div className={`${option} cursor-default`}>
+            <div className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white"><Sparkles className="h-4 w-4 text-blue-600" /> Start from an example</div>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Pre-filled with realistic content for your role — replace it with your own.</p>
+            <div className="mt-3 flex gap-2">
+              <select value={sampleId} onChange={(e) => setSampleId(e.target.value)} aria-label="Example role"
+                className="flex-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                {roleSamples.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+              </select>
+              <button onClick={() => onStart("sample", sampleId)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Use example</button>
+            </div>
+          </div>
+          <button className={option} onClick={() => onStart("blank")}>
+            <div className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white"><FilePlus2 className="h-4 w-4 text-gray-500" /> Start blank</div>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">An empty resume in this design.</p>
+          </button>
+          {draft && (
+            <button className={option} onClick={() => onStart("draft")}>
+              <div className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white"><RotateCcw className="h-4 w-4 text-gray-500" /> Use my saved resume</div>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Continue with {draft.data.name || "your saved draft"} in this new design.</p>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Editor ───────────────────────────────────────────────────────────────────
+const inp = "w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white dark:focus:bg-gray-900 placeholder:text-gray-400 dark:placeholder:text-gray-500 transition-colors";
+const lbl = "block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1";
+function F({ l, children, hint }: { l: string; children: React.ReactNode; hint?: string }) {
+  return <label className="block"><span className={lbl}>{l}</span>{children}{hint && <span className="mt-1 block text-[11px] text-gray-400">{hint}</span>}</label>;
+}
+
+function move<T extends { id: string }>(list: T[], id: string, dir: -1 | 1): T[] {
+  const i = list.findIndex((x) => x.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return list;
+  const next = [...list];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}
+
+function ItemCard({ label, index, count, onUp, onDown, onDelete, canDelete = true, children }: {
+  label: string; index: number; count: number; onUp: () => void; onDown: () => void; onDelete: () => void; canDelete?: boolean; children: React.ReactNode;
+}) {
+  const btn = "p-1 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 dark:hover:text-gray-200 disabled:opacity-30 disabled:hover:bg-transparent";
+  return (
+    <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{label} {index + 1}</span>
+        <div className="flex items-center gap-0.5">
+          <button type="button" onClick={onUp} disabled={index === 0} className={btn} aria-label={`Move ${label.toLowerCase()} up`}><ArrowUp className="h-3.5 w-3.5" /></button>
+          <button type="button" onClick={onDown} disabled={index === count - 1} className={btn} aria-label={`Move ${label.toLowerCase()} down`}><ArrowDown className="h-3.5 w-3.5" /></button>
+          {canDelete && <button type="button" onClick={onDelete} className={`${btn} hover:!text-red-500`} aria-label={`Delete ${label.toLowerCase()}`}><Trash2 className="h-3.5 w-3.5" /></button>}
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Editor({ template, accent, setAccent, data, setData, onChangeTemplate, onReset }: {
+  template: TemplateMeta; accent: string; setAccent: (c: string) => void;
+  data: ResumeData; setData: React.Dispatch<React.SetStateAction<ResumeData>>;
+  onChangeTemplate: () => void; onReset: () => void;
+}) {
+  const [step, setStep] = useState(0);
+  const [mTab, setMTab] = useState<"edit" | "preview">("edit");
+  const [docxBusy, setDocxBusy] = useState(false);
+
+  const set = <K extends keyof ResumeData>(k: K) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setData((d) => ({ ...d, [k]: e.target.value }));
+  const list = <K extends "experience" | "education" | "skills" | "projects">(k: K) => ({
+    add: (item: ResumeData[K][number]) => setData((d) => ({ ...d, [k]: [...d[k], item] })),
+    del: (id: string) => setData((d) => ({ ...d, [k]: (d[k] as { id: string }[]).filter((x) => x.id !== id) })),
+    up: (id: string) => setData((d) => ({ ...d, [k]: move(d[k] as { id: string }[], id, -1) })),
+    down: (id: string) => setData((d) => ({ ...d, [k]: move(d[k] as { id: string }[], id, 1) })),
+    edit: (id: string, f: string, val: string) => setData((d) => ({ ...d, [k]: (d[k] as { id: string }[]).map((x) => (x.id === id ? { ...x, [f]: val } : x)) })),
+  });
+  const exp = list("experience"), edu = list("education"), skl = list("skills"), prj = list("projects");
+
+  async function wordDownload() {
+    setDocxBusy(true);
+    try { await downloadDocx(data, accent, fileBase(data)); } catch (e) { console.error(e); alert("Couldn't create the Word file. Please try again."); } finally { setDocxBusy(false); }
   }
 
   return (
     <div className="flex flex-col" style={{ height: "calc(100dvh - 64px)" }}>
-      {/* Header bar */}
-      <div className="shrink-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-bold text-gray-900 dark:text-white leading-tight">Resume Builder</h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">Fill in each section · live preview updates as you type</p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={downloadPdf}
-            disabled={loadingPdf || !data.name.trim()}
-            className="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold text-sm px-4 py-2 rounded-xl transition-colors"
-          >
-            {loadingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
-            <span className="hidden sm:inline">{loadingPdf ? "Preparing…" : "Download PDF"}</span>
-            <span className="sm:hidden">PDF</span>
+      {/* Toolbar */}
+      <div className="shrink-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button onClick={onChangeTemplate} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">
+            <LayoutGrid className="h-4 w-4" /> <span className="hidden sm:inline">Templates</span>
           </button>
-          <button
-            onClick={download}
-            disabled={loading || !data.name.trim()}
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold text-sm px-4 py-2 rounded-xl transition-colors"
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            <span className="hidden sm:inline">{loading ? "Generating…" : "Download .docx"}</span>
-            <span className="sm:hidden">{loading ? "…" : ".docx"}</span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{template.name} template</p>
+            <p className="hidden sm:block text-[11px] text-gray-500 dark:text-gray-400">Autosaved in this browser</p>
+          </div>
+          <div className="flex items-center gap-1.5 pl-1" role="radiogroup" aria-label="Accent colour">
+            {template.accents.map((c) => (
+              <button key={c} role="radio" aria-checked={accent === c} aria-label={`Accent ${c}`} onClick={() => setAccent(c)}
+                className={`flex h-6 w-6 items-center justify-center rounded-full ring-offset-2 ring-offset-white dark:ring-offset-gray-900 transition ${accent === c ? "ring-2 ring-gray-900 dark:ring-white" : "ring-1 ring-black/10 hover:scale-110"}`}
+                style={{ background: c }}>
+                {accent === c && <Check className="h-3.5 w-3.5 text-white" />}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={onReset} title="Start over" aria-label="Start over" className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200">
+            <RotateCcw className="h-4 w-4" />
+          </button>
+          <button onClick={wordDownload} disabled={docxBusy} className="inline-flex items-center gap-2 rounded-xl border border-gray-200 dark:border-gray-700 px-3.5 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50">
+            {docxBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} Word
+          </button>
+          <button onClick={() => printResume(fileBase(data))} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+            <Download className="h-4 w-4" /> Download PDF
           </button>
         </div>
       </div>
 
-      {/* Mobile tab toggle */}
+      {/* Mobile tabs */}
       <div className="shrink-0 lg:hidden flex border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-        {(["edit", "preview"] as const).map(t => (
-          <button
-            key={t}
-            onClick={() => setMTab(t)}
-            className={`flex-1 py-2.5 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${mTab === t ? "text-blue-600 border-b-2 border-blue-600" : "text-gray-500 dark:text-gray-400"}`}
-          >
-            {t === "edit" ? <Edit3 className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            {t === "edit" ? "Edit" : "Preview"}
+        {(["edit", "preview"] as const).map((t) => (
+          <button key={t} onClick={() => setMTab(t)}
+            className={`flex-1 py-2.5 text-sm font-medium flex items-center justify-center gap-1.5 ${mTab === t ? "text-blue-600 border-b-2 border-blue-600" : "text-gray-500 dark:text-gray-400"}`}>
+            {t === "edit" ? <Edit3 className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}{t === "edit" ? "Edit" : "Preview"}
           </button>
         ))}
       </div>
 
-      {/* Two-panel body */}
       <div className="flex flex-1 overflow-hidden">
-
-        {/* ── FORM PANEL ── */}
-        <div className={`${mTab === "preview" ? "hidden lg:flex" : "flex"} flex-col w-full lg:w-[44%] border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900`}>
-
-          {/* Step tabs */}
+        {/* Form */}
+        <div className={`${mTab === "preview" ? "hidden lg:flex" : "flex"} flex-col w-full lg:w-[42%] xl:w-[38%] border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900`}>
           <div className="shrink-0 flex overflow-x-auto gap-1 border-b border-gray-200 dark:border-gray-700 px-3 py-2">
             {STEPS.map((s, i) => (
-              <button
-                key={s}
-                onClick={() => setStep(i)}
-                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${step === i ? "bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400" : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"}`}
-              >
-                {s}
+              <button key={s} onClick={() => setStep(i)}
+                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium ${step === i ? "bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400" : "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800"}`}>
+                {i + 1}. {s}
               </button>
             ))}
           </div>
 
-          {/* Form body */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
-
-            {/* Step 0 — Personal */}
             {step === 0 && <>
-              <p className="text-xs text-gray-400 dark:text-gray-500">Your contact details appear at the top of the resume.</p>
-              <F l="Full Name *">
-                <input className={inp} placeholder="Priya Sharma" value={data.name} onChange={str("name")} />
-              </F>
-              <div className="grid grid-cols-2 gap-3">
-                <F l="Email">
-                  <input className={inp} type="email" placeholder="you@email.com" value={data.email} onChange={str("email")} />
-                </F>
-                <F l="Phone">
-                  <input className={inp} placeholder="+91 98765 43210" value={data.phone} onChange={str("phone")} />
-                </F>
+              <p className="text-xs text-gray-400">Your name, title and contact details appear at the top.</p>
+              <F l="Full name"><input className={inp} placeholder="Priya Sharma" value={data.name} onChange={set("name")} autoComplete="name" /></F>
+              <F l="Job title / headline" hint="The role you are, or the role you want."><input className={inp} placeholder="Senior Software Engineer" value={data.headline} onChange={set("headline")} /></F>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <F l="Email"><input className={inp} type="email" placeholder="you@email.com" value={data.email} onChange={set("email")} autoComplete="email" /></F>
+                <F l="Phone"><input className={inp} placeholder="+91 98765 43210" value={data.phone} onChange={set("phone")} autoComplete="tel" /></F>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <F l="LinkedIn URL">
-                  <input className={inp} placeholder="linkedin.com/in/yourname" value={data.linkedin} onChange={str("linkedin")} />
-                </F>
-                <F l="GitHub / Portfolio">
-                  <input className={inp} placeholder="github.com/yourname" value={data.github} onChange={str("github")} />
-                </F>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <F l="LinkedIn"><input className={inp} placeholder="linkedin.com/in/yourname" value={data.linkedin} onChange={set("linkedin")} /></F>
+                <F l="Website / GitHub / Portfolio"><input className={inp} placeholder="github.com/yourname" value={data.github} onChange={set("github")} /></F>
               </div>
-              <F l="Location">
-                <input className={inp} placeholder="Bangalore, India" value={data.location} onChange={str("location")} />
-              </F>
+              <F l="Location"><input className={inp} placeholder="Bengaluru, India" value={data.location} onChange={set("location")} /></F>
             </>}
 
-            {/* Step 1 — Summary */}
             {step === 1 && <>
-              <p className="text-xs text-gray-400 dark:text-gray-500">3–4 sentences: your experience level, top strengths, and what you&apos;re looking for.</p>
-              <F l="Professional Summary">
-                <textarea
-                  className={`${inp} h-44 resize-none`}
-                  placeholder="Software engineer with 4 years of experience building scalable backend systems in Go and Node.js. Delivered APIs serving 5M+ daily requests with p99 latency under 50ms. Passionate about clean architecture and developer experience."
-                  value={data.summary}
-                  onChange={str("summary")}
-                />
+              <p className="text-xs text-gray-400">2–4 sentences: your experience level, strongest results, and what you&apos;re looking for.</p>
+              <F l="Professional summary">
+                <textarea className={`${inp} h-48 resize-y`} value={data.summary} onChange={set("summary")}
+                  placeholder="Software engineer with 4 years of experience building scalable backend systems in Go and Node.js. Delivered APIs serving 5M+ daily requests with p99 latency under 50ms." />
               </F>
-              <p className="text-right text-xs text-gray-400">{data.summary.length} chars</p>
+              <p className={`text-right text-xs ${data.summary.length > 600 ? "text-amber-600" : "text-gray-400"}`}>{data.summary.length} characters{data.summary.length > 600 ? " — consider trimming" : ""}</p>
             </>}
 
-            {/* Step 2 — Experience */}
-            {step === 2 && <div className="space-y-5">
-              {data.experience.map((exp, i) => (
-                <div key={exp.id} className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Position {i + 1}</span>
-                    {data.experience.length > 1 && (
-                      <button onClick={() => delExp(exp.id)} className="text-gray-400 hover:text-red-500 transition-colors p-0.5">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+            {step === 2 && <div className="space-y-4">
+              <p className="text-xs text-gray-400">Most recent first. Start bullets with a verb and include numbers where you can.</p>
+              {data.experience.map((e, i) => (
+                <ItemCard key={e.id} label="Position" index={i} count={data.experience.length} onUp={() => exp.up(e.id)} onDown={() => exp.down(e.id)} onDelete={() => exp.del(e.id)}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <F l="Job title"><input className={inp} placeholder="Software Engineer" value={e.title} onChange={(ev) => exp.edit(e.id, "title", ev.target.value)} /></F>
+                    <F l="Company"><input className={inp} placeholder="Acme Corp" value={e.company} onChange={(ev) => exp.edit(e.id, "company", ev.target.value)} /></F>
+                    <F l="Location"><input className={inp} placeholder="Bengaluru, India" value={e.location} onChange={(ev) => exp.edit(e.id, "location", ev.target.value)} /></F>
+                    <F l="Dates"><input className={inp} placeholder="Jan 2022 – Present" value={e.period} onChange={(ev) => exp.edit(e.id, "period", ev.target.value)} /></F>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <F l="Job Title *"><input className={inp} placeholder="Software Engineer" value={exp.title} onChange={e => setExp(exp.id, "title", e.target.value)} /></F>
-                    <F l="Company *"><input className={inp} placeholder="Acme Corp" value={exp.company} onChange={e => setExp(exp.id, "company", e.target.value)} /></F>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <F l="Location"><input className={inp} placeholder="Bangalore, India" value={exp.location} onChange={e => setExp(exp.id, "location", e.target.value)} /></F>
-                    <F l="Period"><input className={inp} placeholder="Jan 2022 – Present" value={exp.period} onChange={e => setExp(exp.id, "period", e.target.value)} /></F>
-                  </div>
-                  <F l="Key Achievements — one per line">
-                    <textarea
-                      className={`${inp} h-28 resize-none`}
-                      placeholder={"Led a team of 5 to deliver a payments platform\nReduced API latency from 340ms to 48ms\nMentored 3 junior engineers"}
-                      value={exp.bullets}
-                      onChange={e => setExp(exp.id, "bullets", e.target.value)}
-                    />
+                  <F l="Achievements — one per line">
+                    <textarea className={`${inp} h-32 resize-y`} value={e.bullets} onChange={(ev) => exp.edit(e.id, "bullets", ev.target.value)}
+                      placeholder={"Led a team of 5 to ship a payments platform\nCut API latency from 340ms to 48ms"} />
                   </F>
-                </div>
+                </ItemCard>
               ))}
-              <button onClick={addExp} className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium">
-                <Plus className="w-4 h-4" /> Add another position
-              </button>
+              <button onClick={() => exp.add({ id: uid(), title: "", company: "", location: "", period: "", bullets: "" } as Exp)} className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium"><Plus className="w-4 h-4" /> Add position</button>
             </div>}
 
-            {/* Step 3 — Education */}
-            {step === 3 && <div className="space-y-5">
-              {data.education.map((edu, i) => (
-                <div key={edu.id} className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Qualification {i + 1}</span>
-                    {data.education.length > 1 && (
-                      <button onClick={() => delEdu(edu.id)} className="text-gray-400 hover:text-red-500 transition-colors p-0.5">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                  <F l="Degree / Qualification *"><input className={inp} placeholder="B.Tech in Computer Science" value={edu.degree} onChange={e => setEdu(edu.id, "degree", e.target.value)} /></F>
-                  <F l="University / School *"><input className={inp} placeholder="IIT Bombay" value={edu.university} onChange={e => setEdu(edu.id, "university", e.target.value)} /></F>
+            {step === 3 && <div className="space-y-4">
+              {data.education.map((e, i) => (
+                <ItemCard key={e.id} label="Qualification" index={i} count={data.education.length} onUp={() => edu.up(e.id)} onDown={() => edu.down(e.id)} onDelete={() => edu.del(e.id)}>
+                  <F l="Degree / qualification"><input className={inp} placeholder="B.Tech in Computer Science" value={e.degree} onChange={(ev) => edu.edit(e.id, "degree", ev.target.value)} /></F>
+                  <F l="University / school"><input className={inp} placeholder="IIT Bombay" value={e.university} onChange={(ev) => edu.edit(e.id, "university", ev.target.value)} /></F>
                   <div className="grid grid-cols-2 gap-3">
-                    <F l="Graduation Year"><input className={inp} placeholder="2022" value={edu.year} onChange={e => setEdu(edu.id, "year", e.target.value)} /></F>
-                    <F l="GPA / Percentage"><input className={inp} placeholder="8.7/10" value={edu.gpa} onChange={e => setEdu(edu.id, "gpa", e.target.value)} /></F>
+                    <F l="Year"><input className={inp} placeholder="2022" value={e.year} onChange={(ev) => edu.edit(e.id, "year", ev.target.value)} /></F>
+                    <F l="CGPA / %"><input className={inp} placeholder="8.7/10" value={e.gpa} onChange={(ev) => edu.edit(e.id, "gpa", ev.target.value)} /></F>
                   </div>
-                </div>
+                </ItemCard>
               ))}
-              <button onClick={addEdu} className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium">
-                <Plus className="w-4 h-4" /> Add another qualification
-              </button>
+              <button onClick={() => edu.add({ id: uid(), degree: "", university: "", year: "", gpa: "" } as Edu)} className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium"><Plus className="w-4 h-4" /> Add qualification</button>
             </div>}
 
-            {/* Step 4 — Skills */}
-            {step === 4 && <div className="space-y-5">
-              <p className="text-xs text-gray-400 dark:text-gray-500">Group by category for better ATS parsing (e.g. &quot;Languages: Python, Go, SQL&quot;).</p>
+            {step === 4 && <div className="space-y-4">
+              <p className="text-xs text-gray-400">Group skills by category — ATS software and recruiters scan these first.</p>
               {data.skills.map((s, i) => (
-                <div key={s.id} className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Category {i + 1}</span>
-                    {data.skills.length > 1 && (
-                      <button onClick={() => delSkill(s.id)} className="text-gray-400 hover:text-red-500 transition-colors p-0.5">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                  <F l="Category Name"><input className={inp} placeholder="Languages / Frameworks / Tools" value={s.category} onChange={e => setSkill(s.id, "category", e.target.value)} /></F>
-                  <F l="Skills (comma separated)"><input className={inp} placeholder="Python, JavaScript, Go, SQL, React" value={s.items} onChange={e => setSkill(s.id, "items", e.target.value)} /></F>
-                </div>
+                <ItemCard key={s.id} label="Category" index={i} count={data.skills.length} onUp={() => skl.up(s.id)} onDown={() => skl.down(s.id)} onDelete={() => skl.del(s.id)}>
+                  <F l="Category"><input className={inp} placeholder="Languages / Tools / Soft skills" value={s.category} onChange={(ev) => skl.edit(s.id, "category", ev.target.value)} /></F>
+                  <F l="Skills (comma separated)"><input className={inp} placeholder="Python, SQL, React, AWS" value={s.items} onChange={(ev) => skl.edit(s.id, "items", ev.target.value)} /></F>
+                </ItemCard>
               ))}
-              <button onClick={addSkill} className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium">
-                <Plus className="w-4 h-4" /> Add skill category
-              </button>
+              <button onClick={() => skl.add({ id: uid(), category: "", items: "" } as Skill)} className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium"><Plus className="w-4 h-4" /> Add category</button>
             </div>}
 
-            {/* Step 5 — Extras */}
             {step === 5 && <div className="space-y-6">
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
-                  Projects <span className="font-normal text-gray-400">(optional)</span>
-                </h3>
-                <div className="space-y-4">
-                  {data.projects.map((p, i) => (
-                    <div key={p.id} className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Project {i + 1}</span>
-                        <button onClick={() => delProj(p.id)} className="text-gray-400 hover:text-red-500 transition-colors p-0.5">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                      <F l="Project Name / Title"><input className={inp} placeholder="Job Portal (github.com/you/repo)" value={p.name} onChange={e => setProj(p.id, "name", e.target.value)} /></F>
-                      <F l="Key Points — one per line">
-                        <textarea
-                          className={`${inp} h-20 resize-none`}
-                          placeholder={"Built with React and Node.js, 200+ listings\nImplemented JWT auth and search filters"}
-                          value={p.bullets}
-                          onChange={e => setProj(p.id, "bullets", e.target.value)}
-                        />
-                      </F>
-                    </div>
-                  ))}
-                  <button onClick={addProj} className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium">
-                    <Plus className="w-4 h-4" /> Add project
-                  </button>
-                </div>
+              <div className="space-y-4">
+                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Projects <span className="font-normal text-gray-400">(optional)</span></h3>
+                {data.projects.map((p, i) => (
+                  <ItemCard key={p.id} label="Project" index={i} count={data.projects.length} onUp={() => prj.up(p.id)} onDown={() => prj.down(p.id)} onDelete={() => prj.del(p.id)}>
+                    <F l="Project name (add a link if you have one)"><input className={inp} placeholder="Job Portal — github.com/you/jobportal" value={p.name} onChange={(ev) => prj.edit(p.id, "name", ev.target.value)} /></F>
+                    <F l="Key points — one per line"><textarea className={`${inp} h-24 resize-y`} value={p.bullets} onChange={(ev) => prj.edit(p.id, "bullets", ev.target.value)} placeholder={"Built with React and Node.js, 200+ listings\nAdded JWT auth and search filters"} /></F>
+                  </ItemCard>
+                ))}
+                <button onClick={() => prj.add({ id: uid(), name: "", bullets: "" } as Proj)} className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium"><Plus className="w-4 h-4" /> Add project</button>
               </div>
-
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Certifications <span className="font-normal text-gray-400">(optional)</span>
-                </h3>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">One per line, e.g. &quot;AWS Developer Associate, 2023&quot;</p>
-                <textarea
-                  className={`${inp} h-28 resize-none`}
-                  placeholder={"AWS Certified Developer – Associate, 2023\nGoogle Data Analytics Certificate, 2022"}
-                  value={data.certifications}
-                  onChange={str("certifications")}
-                />
-              </div>
+              <F l="Certifications (one per line)">
+                <textarea className={`${inp} h-24 resize-y`} value={data.certifications} onChange={set("certifications")} placeholder={"AWS Certified Developer – Associate, 2023\nGoogle Data Analytics Certificate, 2022"} />
+              </F>
+              <F l="Languages (comma separated)">
+                <input className={inp} value={data.languages} onChange={set("languages")} placeholder="English (Fluent), Hindi (Native)" />
+              </F>
             </div>}
           </div>
 
-          {/* Step navigation footer */}
           <div className="shrink-0 border-t border-gray-200 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
-            <button
-              onClick={() => setStep(s => Math.max(0, s - 1))}
-              disabled={step === 0}
-              className="inline-flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-30 transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" /> Back
-            </button>
-            <div className="flex gap-1.5">
-              {STEPS.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setStep(i)}
-                  className={`w-2 h-2 rounded-full transition-all ${i === step ? "bg-blue-600 w-4" : "bg-gray-200 dark:bg-gray-700"}`}
-                />
-              ))}
-            </div>
-            <button
-              onClick={() => setStep(s => Math.min(STEPS.length - 1, s + 1))}
-              disabled={step === STEPS.length - 1}
-              className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 disabled:opacity-30 transition-colors"
-            >
-              Next <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* ── PREVIEW PANEL ── */}
-        <div className={`${mTab === "edit" ? "hidden lg:flex" : "flex"} flex-col flex-1 bg-gray-100 dark:bg-gray-950 overflow-hidden`}>
-          <div className="shrink-0 px-4 py-2 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
-            <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">Live Preview — updates as you type</span>
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 lg:p-8">
-            <div className="max-w-[680px] mx-auto bg-white shadow-xl">
-              <ResumePreview data={data} contactStr={contactStr} />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Preview component ──────────────────────────────────────────────────────────
-function SecHead({ title }: { title: string }) {
-  return (
-    <div style={{ borderBottom: "1.5px solid #3a3a3a", marginBottom: 5, marginTop: 14, paddingBottom: 2 }}>
-      <span style={{ fontWeight: 700, fontSize: 10, textTransform: "uppercase" as const, color: "#1a1a1a", letterSpacing: "0.06em" }}>
-        {title}
-      </span>
-    </div>
-  );
-}
-
-function ResumePreview({ data, contactStr }: { data: ResumeData; contactStr: string }) {
-  const hasExp    = data.experience.some(e => e.title || e.company);
-  const hasEdu    = data.education.some(e => e.degree || e.university);
-  const hasSkills = data.skills.some(s => s.items);
-  const hasProj   = data.projects.some(p => p.name);
-  const hasCerts  = !!data.certifications.trim();
-
-  if (!data.name && !contactStr && !data.summary && !hasExp && !hasEdu && !hasSkills) {
-    return (
-      <div style={{ padding: "48px 36px", fontFamily: "Arial, sans-serif", textAlign: "center", color: "#aaa" }}>
-        <p style={{ fontSize: 13 }}>Start filling in the form to see your resume preview here.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ padding: "32px 36px", fontFamily: "Arial, sans-serif", fontSize: 12, color: "#111", minHeight: 500 }}>
-      {data.name && (
-        <h1 style={{ fontSize: 22, fontWeight: 700, textAlign: "center", margin: "0 0 4px" }}>{data.name}</h1>
-      )}
-      {contactStr && (
-        <p style={{ fontSize: 10, textAlign: "center", color: "#666", margin: "0 0 6px", lineHeight: 1.6 }}>{contactStr}</p>
-      )}
-      <hr style={{ borderColor: "#ccc", borderTop: "none", margin: "0 0 4px" }} />
-
-      {data.summary && <>
-        <SecHead title="Professional Summary" />
-        <p style={{ fontSize: 11, color: "#444", lineHeight: 1.6, margin: "0 0 2px" }}>{data.summary}</p>
-      </>}
-
-      {hasExp && <>
-        <SecHead title="Work Experience" />
-        {data.experience.map(e => (e.title || e.company) ? (
-          <div key={e.id} style={{ marginBottom: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 4 }}>
-              <span style={{ fontWeight: 700, fontSize: 12 }}>{e.title}</span>
-              <span style={{ fontSize: 10, color: "#777", whiteSpace: "nowrap" }}>{e.period}</span>
-            </div>
-            {(e.company || e.location) && (
-              <div style={{ fontSize: 11, color: "#444", marginBottom: 3 }}>
-                {[e.company, e.location].filter(Boolean).join("  |  ")}
-              </div>
+            <button onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="inline-flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-30"><ChevronLeft className="w-4 h-4" /> Back</button>
+            <span className="text-xs text-gray-400">Step {step + 1} of {STEPS.length}</span>
+            {step < STEPS.length - 1 ? (
+              <button onClick={() => setStep((s) => s + 1)} className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700">Next <ChevronRight className="w-4 h-4" /></button>
+            ) : (
+              <button onClick={() => { setMTab("preview"); printResume(fileBase(data)); }} className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700">Download <Download className="w-4 h-4" /></button>
             )}
-            {e.bullets && e.bullets.split("\n").filter(Boolean).map((b, i) => (
-              <div key={i} style={{ fontSize: 11, color: "#555", paddingLeft: 10, lineHeight: 1.55 }}>
-                • {b.replace(/^[-•*]\s*/, "")}
-              </div>
-            ))}
           </div>
-        ) : null)}
-      </>}
+        </div>
 
-      {hasEdu && <>
-        <SecHead title="Education" />
-        {data.education.map(e => (e.degree || e.university) ? (
-          <div key={e.id} style={{ marginBottom: 8 }}>
-            <div style={{ fontWeight: 700, fontSize: 12 }}>{e.degree}</div>
-            <div style={{ fontSize: 11, color: "#444" }}>
-              {[e.university, e.year, e.gpa ? `GPA: ${e.gpa}` : ""].filter(Boolean).join("  |  ")}
+        {/* Preview */}
+        <div className={`${mTab === "edit" ? "hidden lg:flex" : "flex"} flex-col flex-1 bg-gray-100 dark:bg-gray-950 overflow-hidden`}>
+          <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 text-xs text-gray-500 dark:text-gray-400">
+            <span className="font-medium">Live preview · A4</span>
+            <span className="inline-flex items-center gap-1"><Info className="h-3.5 w-3.5" /> PDF: choose “Save as PDF” as the destination in the print window. The text stays selectable for ATS.</span>
+          </div>
+          {template.layout === "Two-column" && (
+            <div className="shrink-0 flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              Two-column layouts look great to people, but some applicant tracking systems read the columns out of order. For large company job portals, Modern or Classic is the safer choice.
+            </div>
+          )}
+          <div className="flex-1 overflow-y-auto p-4 lg:p-8">
+            <div className="mx-auto max-w-[794px] bg-white shadow-xl ring-1 ring-black/5">
+              <ResumeSheet template={template} data={data} accent={accent} />
             </div>
           </div>
-        ) : null)}
-      </>}
+        </div>
+      </div>
 
-      {hasProj && <>
-        <SecHead title="Projects" />
-        {data.projects.map(p => p.name ? (
-          <div key={p.id} style={{ marginBottom: 8 }}>
-            <div style={{ fontWeight: 700, fontSize: 12 }}>{p.name}</div>
-            {p.bullets && p.bullets.split("\n").filter(Boolean).map((b, i) => (
-              <div key={i} style={{ fontSize: 11, color: "#555", paddingLeft: 10, lineHeight: 1.55 }}>
-                • {b.replace(/^[-•*]\s*/, "")}
-              </div>
-            ))}
-          </div>
-        ) : null)}
-      </>}
-
-      {hasSkills && <>
-        <SecHead title="Skills" />
-        {data.skills.map(s => s.items ? (
-          <div key={s.id} style={{ fontSize: 11, color: "#444", marginBottom: 4 }}>
-            {s.category && <span style={{ fontWeight: 700, color: "#222" }}>{s.category}: </span>}
-            {s.items}
-          </div>
-        ) : null)}
-      </>}
-
-      {hasCerts && <>
-        <SecHead title="Certifications" />
-        {data.certifications.split("\n").filter(Boolean).map((c, i) => (
-          <div key={i} style={{ fontSize: 11, color: "#555", paddingLeft: 10, lineHeight: 1.55 }}>
-            • {c.replace(/^[-•*]\s*/, "")}
-          </div>
-        ))}
-      </>}
+      <PrintRoot template={template} data={data} accent={accent} />
     </div>
   );
-}
-
-// ── PDF via jsPDF (no browser print dialog — no headers/footers) ───────────────
-async function generatePdf(data: ResumeData, contactStr: string) {
-  const { jsPDF } = await import("jspdf");
-
-  const ML   = 18;   // margin left  (mm)
-  const MR   = 18;   // margin right (mm)
-  const MT   = 15;   // margin top   (mm)
-  const MB   = 15;   // margin bottom(mm)
-  const PW   = 210;  // A4 width     (mm)
-  const PH   = 297;  // A4 height    (mm)
-  const CW   = PW - ML - MR;   // 174 mm content width
-  const MAXY = PH - MB;
-
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-  let y = MT;
-
-  const newPage = () => { doc.addPage(); y = MT; };
-  const gap = (mm: number) => { y += mm; };
-  const ensure = (mm: number) => { if (y + mm > MAXY) newPage(); };
-
-  // pt → mm line height
-  const lh = (pt: number, factor = 1.45) => pt * 0.3528 * factor;
-
-  // Wrapped text block — returns after last line
-  const wText = (
-    text: string,
-    x: number,
-    size: number,
-    style: "normal" | "bold",
-    rgb: [number, number, number],
-    maxW = CW,
-  ) => {
-    doc.setFontSize(size);
-    doc.setFont("helvetica", style);
-    doc.setTextColor(...rgb);
-    const lines = doc.splitTextToSize(text, maxW);
-    for (const line of lines) {
-      ensure(lh(size));
-      doc.text(line, x, y);
-      y += lh(size);
-    }
-  };
-
-  const sectionHead = (title: string) => {
-    ensure(10);
-    gap(2);
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(26, 26, 26);
-    doc.text(title.toUpperCase(), ML, y);
-    y += 2;
-    doc.setDrawColor(58, 58, 58);
-    doc.setLineWidth(0.5);
-    doc.line(ML, y, PW - MR, y);
-    y += 3.5;
-  };
-
-  // ── Name ──────────────────────────────────────────────────────────────────
-  if (data.name) {
-    doc.setFontSize(22);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(20, 20, 20);
-    doc.text(data.name, PW / 2, y, { align: "center" });
-    y += lh(22);
-  }
-
-  // ── Contact line ──────────────────────────────────────────────────────────
-  if (contactStr) {
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(100, 100, 100);
-    const clines = doc.splitTextToSize(contactStr, CW);
-    for (const line of clines) {
-      doc.text(line, PW / 2, y, { align: "center" });
-      y += lh(9);
-    }
-  }
-
-  // ── Divider ───────────────────────────────────────────────────────────────
-  gap(1);
-  doc.setDrawColor(190, 190, 190);
-  doc.setLineWidth(0.3);
-  doc.line(ML, y, PW - MR, y);
-  gap(3);
-
-  // ── Summary ───────────────────────────────────────────────────────────────
-  if (data.summary.trim()) {
-    sectionHead("Professional Summary");
-    wText(data.summary, ML, 10, "normal", [68, 68, 68]);
-    gap(1);
-  }
-
-  // ── Experience ────────────────────────────────────────────────────────────
-  const exps = data.experience.filter(e => e.title || e.company);
-  if (exps.length) {
-    sectionHead("Work Experience");
-    for (const e of exps) {
-      ensure(7);
-      // Title + period
-      doc.setFontSize(11);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(20, 20, 20);
-      doc.text(e.title || "", ML, y);
-      if (e.period) {
-        doc.setFontSize(9);
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(120, 120, 120);
-        doc.text(e.period, PW - MR, y, { align: "right" });
-      }
-      y += lh(11);
-
-      if (e.company || e.location) {
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(68, 68, 68);
-        doc.text([e.company, e.location].filter(Boolean).join("  |  "), ML, y);
-        y += lh(10);
-      }
-
-      for (const b of e.bullets.split("\n").filter(Boolean))
-        wText("•  " + b.replace(/^[-•*]\s*/, ""), ML + 3, 10, "normal", [80, 80, 80], CW - 3);
-
-      gap(2);
-    }
-  }
-
-  // ── Education ─────────────────────────────────────────────────────────────
-  const edus = data.education.filter(e => e.degree || e.university);
-  if (edus.length) {
-    sectionHead("Education");
-    for (const e of edus) {
-      ensure(6);
-      wText(e.degree || "", ML, 11, "bold", [20, 20, 20]);
-      const sub = [e.university, e.year, e.gpa ? `GPA: ${e.gpa}` : ""].filter(Boolean).join("  |  ");
-      if (sub) wText(sub, ML, 10, "normal", [68, 68, 68]);
-      gap(2);
-    }
-  }
-
-  // ── Projects ──────────────────────────────────────────────────────────────
-  const projs = data.projects.filter(p => p.name);
-  if (projs.length) {
-    sectionHead("Projects");
-    for (const p of projs) {
-      ensure(6);
-      wText(p.name, ML, 11, "bold", [20, 20, 20]);
-      for (const b of p.bullets.split("\n").filter(Boolean))
-        wText("•  " + b.replace(/^[-•*]\s*/, ""), ML + 3, 10, "normal", [80, 80, 80], CW - 3);
-      gap(2);
-    }
-  }
-
-  // ── Skills ────────────────────────────────────────────────────────────────
-  const skls = data.skills.filter(s => s.items);
-  if (skls.length) {
-    sectionHead("Skills");
-    for (const s of skls) {
-      ensure(5);
-      if (s.category) {
-        const label = s.category + ": ";
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(40, 40, 40);
-        doc.text(label, ML, y);
-        const lw = doc.getTextWidth(label);
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(68, 68, 68);
-        const wrapped = doc.splitTextToSize(s.items, CW - lw);
-        doc.text(wrapped[0] ?? "", ML + lw, y);
-        y += lh(10);
-        for (let i = 1; i < wrapped.length; i++) {
-          ensure(lh(10));
-          doc.text(wrapped[i], ML, y);
-          y += lh(10);
-        }
-      } else {
-        wText(s.items, ML, 10, "normal", [68, 68, 68]);
-      }
-      gap(1);
-    }
-  }
-
-  // ── Certifications ────────────────────────────────────────────────────────
-  const certs = data.certifications.split("\n").filter(Boolean);
-  if (certs.length) {
-    sectionHead("Certifications");
-    for (const c of certs)
-      wText("•  " + c.replace(/^[-•*]\s*/, ""), ML + 3, 10, "normal", [80, 80, 80], CW - 3);
-  }
-
-  const filename = data.name
-    ? `${data.name.toLowerCase().replace(/\s+/g, "-")}-resume.pdf`
-    : "my-resume.pdf";
-  doc.save(filename);
-}
-
-// ── DOCX generation ────────────────────────────────────────────────────────────
-async function generateDocx(data: ResumeData, contactStr: string) {
-  const { Document, Paragraph, TextRun, Packer, AlignmentType, BorderStyle, TabStopType } = await import("docx");
-
-  const INDENT    = 360;
-  const RIGHT_TAB = 10080;
-
-  type Para = InstanceType<typeof Paragraph>;
-
-  function divider(): Para {
-    return new Paragraph({
-      border: { bottom: { color: "CCCCCC", space: 1, style: BorderStyle.SINGLE, size: 4 } },
-      spacing: { after: 100 },
-      children: [],
-    });
-  }
-
-  function secHead(title: string): Para {
-    return new Paragraph({
-      border: { bottom: { color: "3a3a3a", space: 1, style: BorderStyle.SINGLE, size: 4 } },
-      spacing: { before: 220, after: 80 },
-      children: [new TextRun({ text: title.toUpperCase(), bold: true, size: 22, color: "1E1E1E" })],
-    });
-  }
-
-  const ch: Para[] = [];
-
-  if (data.name) {
-    ch.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 }, children: [new TextRun({ text: data.name, bold: true, size: 40, color: "141414" })] }));
-  }
-  if (contactStr) {
-    ch.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 80 }, children: [new TextRun({ text: contactStr, size: 17, color: "555555" })] }));
-  }
-  ch.push(divider());
-
-  if (data.summary) {
-    ch.push(secHead("Professional Summary"));
-    ch.push(new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: data.summary, size: 19, color: "404040" })] }));
-  }
-
-  const exps = data.experience.filter(e => e.title || e.company);
-  if (exps.length) {
-    ch.push(secHead("Work Experience"));
-    for (const e of exps) {
-      ch.push(new Paragraph({
-        tabStops: [{ type: TabStopType.RIGHT, position: RIGHT_TAB }],
-        spacing: { after: 40 },
-        children: [
-          new TextRun({ text: e.title, bold: true, size: 21, color: "141414" }),
-          new TextRun({ text: "\t" }),
-          new TextRun({ text: e.period, size: 18, color: "777777" }),
-        ],
-      }));
-      if (e.company || e.location) {
-        ch.push(new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: [e.company, e.location].filter(Boolean).join("  |  "), size: 19, color: "333333" })] }));
-      }
-      for (const b of e.bullets.split("\n").filter(Boolean)) {
-        ch.push(new Paragraph({ indent: { left: INDENT }, spacing: { after: 40 }, children: [new TextRun({ text: `•  ${b.replace(/^[-•*]\s*/, "")}`, size: 19, color: "444444" })] }));
-      }
-      ch.push(new Paragraph({ spacing: { after: 60 }, children: [] }));
-    }
-  }
-
-  const edus = data.education.filter(e => e.degree || e.university);
-  if (edus.length) {
-    ch.push(secHead("Education"));
-    for (const e of edus) {
-      ch.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: e.degree, bold: true, size: 21, color: "141414" })] }));
-      ch.push(new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: [e.university, e.year, e.gpa ? `GPA: ${e.gpa}` : ""].filter(Boolean).join("  |  "), size: 19, color: "444444" })] }));
-    }
-  }
-
-  const projs = data.projects.filter(p => p.name);
-  if (projs.length) {
-    ch.push(secHead("Projects"));
-    for (const p of projs) {
-      ch.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: p.name, bold: true, size: 21, color: "141414" })] }));
-      for (const b of p.bullets.split("\n").filter(Boolean)) {
-        ch.push(new Paragraph({ indent: { left: INDENT }, spacing: { after: 40 }, children: [new TextRun({ text: `•  ${b.replace(/^[-•*]\s*/, "")}`, size: 19, color: "444444" })] }));
-      }
-      ch.push(new Paragraph({ spacing: { after: 60 }, children: [] }));
-    }
-  }
-
-  const skls = data.skills.filter(s => s.items);
-  if (skls.length) {
-    ch.push(secHead("Skills"));
-    for (const s of skls) {
-      ch.push(new Paragraph({
-        spacing: { after: 60 },
-        children: [
-          new TextRun({ text: s.category ? `${s.category}: ` : "", bold: true, size: 19, color: "222222" }),
-          new TextRun({ text: s.items, size: 19, color: "444444" }),
-        ],
-      }));
-    }
-  }
-
-  const certs = data.certifications.split("\n").filter(Boolean);
-  if (certs.length) {
-    ch.push(secHead("Certifications"));
-    for (const c of certs) {
-      ch.push(new Paragraph({ indent: { left: INDENT }, spacing: { after: 60 }, children: [new TextRun({ text: `•  ${c.replace(/^[-•*]\s*/, "")}`, size: 19, color: "444444" })] }));
-    }
-  }
-
-  const doc = new Document({
-    sections: [{
-      properties: { page: { margin: { top: 1080, right: 1080, bottom: 1080, left: 1080 } } },
-      children: ch,
-    }],
-  });
-
-  const blob = await Packer.toBlob(doc);
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement("a");
-  a.href     = url;
-  a.download = data.name ? `${data.name.toLowerCase().replace(/\s+/g, "-")}-resume.docx` : "my-resume.docx";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
 }

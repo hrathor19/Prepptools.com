@@ -2,20 +2,20 @@ import type { Metadata } from "next";
 import ResumeBuilderClient from "@/components/ResumeBuilderClient";
 
 export const metadata: Metadata = {
-  title: "Free Resume Builder — ATS-Friendly | PreppTools",
-  description: "Build your resume online with a live preview. Fill in each section and download an ATS-friendly .docx file instantly. No sign-up needed.",
-  keywords: ["resume builder", "free resume builder", "ATS resume builder", "online resume maker", "resume builder India", "resume download docx"],
+  title: "Free Resume Builder — 8 Professional Templates | PreppTools",
+  description: "Build a professional resume online: choose from 8 modern templates, start from an example for your role, and download a PDF or Word file. Free, no sign-up.",
+  keywords: ["resume builder", "free resume builder", "resume templates", "ATS resume builder", "online resume maker", "resume builder India", "resume pdf download", "cv maker"],
   alternates: { canonical: "https://www.prepptools.com/resume-builder" },
   openGraph: {
-    title: "Free Resume Builder — ATS-Friendly | PreppTools",
-    description: "Build your ATS-friendly resume online with live preview. Download as .docx instantly. No sign-up needed.",
+    title: "Free Resume Builder — 8 Professional Templates | PreppTools",
+    description: "Choose a modern resume template, start from an example for your role, and download a PDF or Word file. Free, no sign-up.",
     url: "https://www.prepptools.com/resume-builder",
     type: "website",
   },
   twitter: {
     card: "summary",
     title: "Free Resume Builder | PreppTools",
-    description: "Build your ATS-friendly resume with live preview. Download as .docx. Free, no sign-up.",
+    description: "8 professional resume templates with live preview. Download PDF or Word. Free, no sign-up.",
   },
 };
 
