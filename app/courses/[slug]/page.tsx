@@ -7,7 +7,7 @@ import CourseRow from "@/components/cheatsheets/CourseRow";
 import TrackCourseView from "@/components/cheatsheets/TrackCourseView";
 import StarRating from "@/components/cheatsheets/StarRating";
 import CourseRating from "@/components/cheatsheets/CourseRating";
-import { getAvgRatings } from "@/lib/ratings";
+import { getRatingStats } from "@/lib/ratings";
 import {
   ChevronRight, FileText, Tag, Download, BookOpen, Globe, BadgeCheck,
   FileEdit, MessageSquare, ArrowRight,
@@ -53,8 +53,8 @@ export default async function CheatsheetDetailPage({
 
   const relatedRaw2 = relatedRaw ?? [];
   const allIds = [sheet.id, ...relatedRaw2.map((c) => c.id)];
-  const ratingMap = await getAvgRatings(admin, allIds);
-  const avgRating = ratingMap[sheet.id] ?? null;
+  const ratingStats = await getRatingStats(admin, allIds);
+  const avgRating = ratingStats[sheet.id]?.avg ?? null;
 
   const relatedCourses = relatedRaw2.map((c) => ({
     id: c.id,
@@ -67,7 +67,8 @@ export default async function CheatsheetDetailPage({
     category: c.category,
     pages: c.pages ?? 0,
     previewImageUrl: c.preview_image_url ?? null,
-    avgRating: ratingMap[c.id] ?? null,
+    avgRating: ratingStats[c.id]?.avg ?? null,
+    ratingCount: ratingStats[c.id]?.count ?? null,
   }));
 
   const priceDisplay = sheet.price

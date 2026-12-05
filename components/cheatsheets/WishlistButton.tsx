@@ -13,9 +13,12 @@ async function getToken(): Promise<string | null> {
 export default function WishlistButton({
   cheatsheetId,
   className = "w-12 h-[52px]",
+  variant = "default",
 }: {
   cheatsheetId: string;
   className?: string;
+  /** "overlay" is a round white button for use on top of a course image. */
+  variant?: "default" | "overlay";
 }) {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -69,11 +72,15 @@ export default function WishlistButton({
     <button
       onClick={handleToggle}
       title={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+      aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+      aria-pressed={isWishlisted}
       disabled={toggling || (checking && !!user)}
-      className={`${className} flex items-center justify-center border transition-colors shrink-0 disabled:opacity-50 ${
-        isWishlisted
-          ? "border-red-300 bg-red-50 hover:bg-red-100"
-          : "border-gray-300 hover:border-gray-400 hover:bg-gray-50"
+      className={`${className} flex items-center justify-center transition-colors shrink-0 disabled:opacity-50 ${
+        variant === "overlay"
+          ? `rounded-full shadow-sm backdrop-blur ${isWishlisted ? "bg-red-50" : "bg-white/90 hover:bg-white"}`
+          : `border ${isWishlisted
+            ? "border-red-300 bg-red-50 hover:bg-red-100"
+            : "border-gray-300 hover:border-gray-400 hover:bg-gray-50"}`
       }`}
     >
       {toggling ? (

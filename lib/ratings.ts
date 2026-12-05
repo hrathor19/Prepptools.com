@@ -1,9 +1,12 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 
-export async function getAvgRatings(
+export type RatingStats = { avg: number; count: number };
+
+/** Average rating and number of ratings per course. */
+export async function getRatingStats(
   admin: SupabaseClient,
   courseIds: string[]
-): Promise<Record<string, number>> {
+): Promise<Record<string, RatingStats>> {
   if (!courseIds.length) return {};
 
   const { data } = await admin
@@ -18,9 +21,17 @@ export async function getAvgRatings(
     (grouped[r.cheatsheet_id] ??= []).push(r.rating);
   }
 
-  const result: Record<string, number> = {};
+  const result: Record<string, RatingStats> = {};
   for (const [id, vals] of Object.entries(grouped)) {
-    result[id] = vals.reduce((a, b) => a + b, 0) / vals.length;
+    result[id] = { avg: vals.reduce((a, b) => a + b, 0) / vals.length, count: vals.length };
   }
   return result;
+}
+
+export async function getAvgRatings(
+  admin: SupabaseClient,
+  courseIds: string[]
+): Promise<Record<string, number>> {
+  const stats = await getRatingStats(admin, courseIds);
+  return Object.fromEntries(Object.entries(stats).map(([id, s]) => [id, s.avg]));
 }

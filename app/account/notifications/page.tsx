@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Bell, MessageSquare, CheckCheck } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { getAuthClient } from "@/components/AuthProvider";

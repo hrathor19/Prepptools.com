@@ -6,6 +6,7 @@ import LikeButton from "@/components/blog/LikeButton";
 import ShareButton from "@/components/blog/ShareButton";
 import SaveBlogButton from "@/components/blog/SaveBlogButton";
 import BlogContent from "@/components/blog/BlogContent";
+import { tagHref, tagLabel } from "@/lib/blog-tags";
 
 export async function generateStaticParams() {
   const slugs = await getAllSlugs();
@@ -57,9 +58,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       {/* Tags */}
       <div className="flex flex-wrap gap-2 mb-4">
         {post.tags.map((tag) => (
-          <span key={tag} className="text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-700 px-3 py-1 rounded-full font-medium">
-            #{tag}
-          </span>
+          <Link key={tag} href={tagHref(tag)} className="text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-700 hover:border-blue-300 dark:hover:border-blue-500 px-3 py-1 rounded-full font-medium transition-colors">
+            #{tagLabel(tag)}
+          </Link>
         ))}
       </div>
 
