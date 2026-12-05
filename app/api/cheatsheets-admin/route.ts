@@ -5,6 +5,7 @@ import { requireApiRole } from "@/lib/admin-auth";
 import { logAudit } from "@/lib/admin-audit";
 import { courseRow, parseCheatsheetInput } from "@/lib/cheatsheet-validation";
 import { withOptionalColumns } from "@/lib/schedule";
+import { notifyIndexNow } from "@/lib/indexnow";
 
 export async function GET() {
   const auth = await requireApiRole();
@@ -39,5 +40,6 @@ export async function POST(request: NextRequest) {
     summary: `Created course “${input.title}”${input.isPublished ? " (published)" : input.publishAt ? " (scheduled)" : " (draft)"}`,
   });
   revalidatePath("/courses", "layout");
+  if (input.isPublished) notifyIndexNow([`/courses/${data.slug}`, "/courses"]);
   return NextResponse.json(data);
 }

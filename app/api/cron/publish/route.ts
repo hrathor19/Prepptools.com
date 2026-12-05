@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getAdminClient } from "@/lib/supabase";
+import { notifyIndexNow } from "@/lib/indexnow";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,9 @@ export async function GET(request: NextRequest) {
     revalidatePath("/blog", "layout");
     revalidatePath("/courses", "layout");
     revalidatePath("/sitemap.xml");
+    // The listing pages link to whatever just went live.
+    notifyIndexNow(["/blog", "/courses"]);
   }
   return NextResponse.json({ published });
 }
+

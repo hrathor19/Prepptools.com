@@ -5,6 +5,7 @@ import { requireApiRole } from "@/lib/admin-auth";
 import { logAudit } from "@/lib/admin-audit";
 import { courseRow, parseCheatsheetInput } from "@/lib/cheatsheet-validation";
 import { withOptionalColumns } from "@/lib/schedule";
+import { notifyIndexNow } from "@/lib/indexnow";
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireApiRole();
@@ -17,7 +18,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const input = parsed.data;
 
   const admin = getAdminClient();
-  const { data: before } = await admin.from("cheatsheets").select("is_published, price").eq("id", id).maybeSingle();
+  const { data: before } = await admin.from("cheatsheets").select("is_published, price, slug").eq("id", id).maybeSingle();
   const { error } = await withOptionalColumns(
     { ...courseRow(input), updated_at: new Date().toISOString() },
     ["publish_at"],
@@ -32,6 +33,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     summary: `${action[0].toUpperCase() + action.slice(1)} course “${input.title}”${priceNote}${input.publishAt ? ` (scheduled for ${input.publishAt})` : ""}`,
   });
   revalidatePath("/courses", "layout");
+  if (before?.slug && (input.isPublished || before.is_published)) notifyIndexNow([`/courses/${before.slug}`, "/courses"]);
   return NextResponse.json({ success: true });
 }
 
@@ -42,7 +44,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const admin = getAdminClient();
 
   // Get pdf_path first to delete from storage
-  const { data: sheet } = await admin.from("cheatsheets").select("title, pdf_path, preview_image_url").eq("id", id).single();
+  const { data: sheet } = await admin.from("cheatsheets").select("title, slug, is_published, pdf_path, preview_image_url").eq("id", id).single();
 
   if (sheet?.pdf_path) {
     await admin.storage.from("cheatsheets").remove([sheet.pdf_path]);
@@ -53,5 +55,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   await logAudit(request, auth, { action: "deleted", entity: "course", entityId: id, summary: `Deleted course “${sheet?.title ?? id}” and its PDF` });
   revalidatePath("/courses", "layout");
+  if (sheet?.is_published && sheet.slug) notifyIndexNow([`/courses/${sheet.slug}`, "/courses"]);
   return NextResponse.json({ success: true });
 }

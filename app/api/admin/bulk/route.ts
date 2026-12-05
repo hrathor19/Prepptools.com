@@ -4,6 +4,7 @@ import { getAdminClient } from "@/lib/supabase";
 import { requireApiRole } from "@/lib/admin-auth";
 import { logAudit } from "@/lib/admin-audit";
 import { withOptionalColumns } from "@/lib/schedule";
+import { notifyIndexNow } from "@/lib/indexnow";
 
 const KINDS = {
   posts: { table: "blog_posts", flag: "published", entity: "post", noun: "post", path: "/blog" },
@@ -34,10 +35,10 @@ export async function POST(request: NextRequest) {
 
   const { data: rows, error: loadError } = await admin
     .from(cfg.table)
-    .select(kind === "courses" ? "id, title, pdf_path" : "id, title")
+    .select(kind === "courses" ? "id, title, slug, pdf_path" : "id, title, slug")
     .in("id", uniqueIds);
   if (loadError) return NextResponse.json({ error: loadError.message }, { status: 400 });
-  const found = (rows ?? []) as unknown as { id: string; title: string; pdf_path?: string | null }[];
+  const found = (rows ?? []) as unknown as { id: string; title: string; slug: string; pdf_path?: string | null }[];
   if (found.length === 0) return NextResponse.json({ error: "Nothing found to update" }, { status: 404 });
   const foundIds = found.map((r) => r.id);
 
@@ -72,5 +73,6 @@ export async function POST(request: NextRequest) {
   });
 
   revalidatePath(cfg.path, "layout");
+  notifyIndexNow([...found.map((r) => `${cfg.path}/${r.slug}`), cfg.path]);
   return NextResponse.json({ ok: true, count: n });
 }
