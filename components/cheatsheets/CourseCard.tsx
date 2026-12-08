@@ -31,7 +31,7 @@ export default function CourseCard(c: Props) {
           </div>
         )}
 
-        <div className="absolute left-3 top-3 flex gap-1.5">
+        <div className="absolute bottom-3 left-3 flex gap-1.5">
           {c.isPurchased ? (
             <span className="rounded-md bg-blue-600 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">Owned</span>
           ) : c.isFree ? (
