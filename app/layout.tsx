@@ -8,6 +8,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import TopLoadingBar from "@/components/TopLoadingBar";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
+import CoursesPopup from "@/components/CoursesPopup";
 
 const BASE_URL = "https://www.prepptools.com";
 
@@ -103,6 +104,7 @@ export default function RootLayout({
             <HideOnAdmin>
               <Footer />
               <AnalyticsTracker />
+              <CoursesPopup />
             </HideOnAdmin>
           </ThemeProvider>
         </AuthProvider>

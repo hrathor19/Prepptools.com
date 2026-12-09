@@ -139,7 +139,7 @@ export default async function CoursesPage() {
                 ) : (
                   <div className="flex h-full items-center justify-center"><FileText className="h-12 w-12 text-slate-500" aria-hidden="true" /></div>
                 )}
-                <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-1 text-xs font-bold text-amber-950 shadow">
+                <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-1 text-xs font-bold text-amber-950 shadow">
                   <Star className="h-3 w-3 fill-current" aria-hidden="true" /> {featured.avgRating != null ? "Top rated" : "Newest"}
                 </span>
               </div>

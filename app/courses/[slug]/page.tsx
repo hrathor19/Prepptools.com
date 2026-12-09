@@ -8,6 +8,7 @@ import TrackCourseView from "@/components/cheatsheets/TrackCourseView";
 import StarRating from "@/components/cheatsheets/StarRating";
 import CourseRating from "@/components/cheatsheets/CourseRating";
 import { getRatingStats } from "@/lib/ratings";
+import { renderMarkdown } from "@/lib/markdown";
 import {
   ChevronRight, FileText, Tag, Download, BookOpen, Globe, BadgeCheck,
   FileEdit, MessageSquare, ArrowRight,
@@ -212,12 +213,21 @@ export default async function CheatsheetDetailPage({
 
             {/* Course content */}
             {sheet.long_description && (
-              <div className="bg-white border border-gray-200 p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">What you&apos;ll learn</h2>
-                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                  {sheet.long_description}
-                </p>
-              </div>
+              <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-10">
+                <div className="mb-8 flex items-center gap-3 border-b border-gray-100 pb-6">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <BookOpen className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">Course overview</p>
+                    <h2 className="text-xl font-bold text-gray-900">About this course</h2>
+                  </div>
+                </div>
+                <div
+                  className="course-prose"
+                  dangerouslySetInnerHTML={{ __html: renderMarkdown(sheet.long_description) }}
+                />
+              </section>
             )}
           </div>
 
