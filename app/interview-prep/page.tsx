@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowRight, BookOpen, Briefcase, CheckCircle2, DollarSign, FileSearch, Sparkles, Star, TrendingUp,
+  ArrowRight, BookOpen, Briefcase, CalendarCheck, CheckCircle2, DollarSign, FileSearch, Layers, MessageSquareText,
+  Sparkles, Star, TrendingUp,
 } from "lucide-react";
+import { Squiggle } from "@/components/decor/FloatingDecor";
+import InterviewHeroDecor from "@/components/interview/InterviewHeroDecor";
 import QuestionBank from "@/components/interview/QuestionBank";
 import StarBuilder from "@/components/interview/StarBuilder";
 import SalaryScript from "@/components/interview/SalaryScript";
@@ -34,6 +37,13 @@ const jsonLd = {
   url: "https://www.prepptools.com/interview-prep",
   provider: { "@type": "Organization", name: "PreppTools", url: "https://www.prepptools.com" },
 };
+
+/** Icon colours for the hero role cards, in order. */
+const ROLE_TINTS = [
+  "bg-sky-400/15 text-sky-300", "bg-violet-400/15 text-violet-300", "bg-emerald-400/15 text-emerald-300",
+  "bg-amber-400/15 text-amber-300", "bg-rose-400/15 text-rose-300", "bg-pink-400/15 text-pink-300",
+  "bg-cyan-400/15 text-cyan-300", "bg-blue-400/15 text-blue-300",
+];
 
 const SECTIONS = [
   { id: "questions", label: "Question bank" },
@@ -83,16 +93,30 @@ export default function InterviewPrepPage() {
       <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute right-0 top-0 h-[460px] w-[460px] rounded-full bg-blue-500/20 blur-3xl" />
-          <div className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: "radial-gradient(circle, #fff 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
+          <div className="absolute -left-24 bottom-0 h-[360px] w-[360px] rounded-full bg-indigo-500/20 blur-3xl" />
+          {/* Grid, fading out towards the edges */}
+          <div
+            className="absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+              backgroundSize: "32px 32px",
+              maskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%)",
+              WebkitMaskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%)",
+            }}
+          />
         </div>
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:py-20">
-          <div className="min-w-0">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:pb-24 lg:pt-32">
+          <InterviewHeroDecor />
+          <div className="relative z-10 min-w-0">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-1.5 text-sm font-medium text-blue-200">
               <Sparkles className="h-3.5 w-3.5" /> Free · No sign-up · Includes AI roles
             </div>
             <h1 className="text-4xl font-extrabold leading-[1.12] text-white sm:text-5xl">
               Walk into every interview{" "}
-              <span className="bg-gradient-to-r from-blue-300 via-cyan-300 to-teal-300 bg-clip-text text-transparent">fully prepared</span>
+              <span className="relative inline-block">
+                <span className="bg-gradient-to-r from-blue-300 via-cyan-300 to-teal-300 bg-clip-text text-transparent">fully prepared</span>
+                <Squiggle />
+              </span>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-blue-100/80">
               {QUESTIONS_LABEL} real interview questions with expert tips and sample answers for {roles.length} roles — plus a STAR answer builder and a salary negotiation script.
@@ -105,33 +129,72 @@ export default function InterviewPrepPage() {
                 Build a STAR answer
               </a>
             </div>
-            <dl className="mt-8 grid max-w-md grid-cols-3 gap-4">
+            <ul className="mt-9 grid max-w-lg grid-cols-3 gap-3 sm:gap-4">
               {[
-                { v: QUESTIONS_LABEL, l: "Questions" },
-                { v: String(roles.length), l: "Job roles" },
-                { v: String(roleGroups.length), l: "Fields" },
+                { v: QUESTIONS_LABEL, l: "Questions", icon: MessageSquareText, tint: "text-sky-300" },
+                { v: String(roles.length), l: "Job roles", icon: Briefcase, tint: "text-amber-300" },
+                { v: String(roleGroups.length), l: "Fields", icon: Layers, tint: "text-emerald-300" },
               ].map((s) => (
-                <div key={s.l}>
-                  <dt className="sr-only">{s.l}</dt>
-                  <dd className="text-2xl font-extrabold text-white">{s.v}</dd>
-                  <dd className="text-sm text-blue-300/80">{s.l}</dd>
-                </div>
+                <li key={s.l} className="flex items-center gap-3">
+                  <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] ring-1 ring-white/15 sm:flex" aria-hidden="true">
+                    <s.icon className={`h-5 w-5 ${s.tint}`} />
+                  </span>
+                  <p>
+                    <span className="block text-2xl font-extrabold leading-none text-white">{s.v}</span>
+                    <span className="mt-1 block text-sm text-blue-300/80">{s.l}</span>
+                  </p>
+                </li>
               ))}
-            </dl>
+            </ul>
           </div>
 
           {/* Popular roles — one click to that role's questions */}
-          <div className="min-w-0">
+          <div className="relative z-10 min-w-0">
+            {/* Mock interview chat — sets the scene (wide screens) */}
+            <div className="pointer-events-none absolute -top-[8.5rem] right-0 hidden lg:block" aria-hidden="true">
+              <div className="animate-study-float w-72 space-y-2" style={{ animationDelay: "-1s" }}>
+                <div className="flex items-end gap-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-400 to-indigo-500 text-[10px] font-bold text-white ring-2 ring-white/20">HR</span>
+                  <p className="rounded-2xl rounded-bl-md bg-white px-3 py-2 text-xs font-medium leading-snug text-gray-800 shadow-xl shadow-black/25">
+                    Tell me about a time you solved a tough problem.
+                  </p>
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  <span className="flex items-center gap-1 rounded-2xl rounded-br-md bg-blue-500 px-3 py-2.5 shadow-xl shadow-blue-900/40">
+                    {[0, 0.15, 0.3].map((d) => (
+                      <span key={d} className="animate-typing-dot h-1.5 w-1.5 rounded-full bg-white" style={{ animationDelay: `${d}s` }} />
+                    ))}
+                  </span>
+                  <span className="flex gap-1">
+                    {["S", "T", "A", "R"].map((l) => (
+                      <span key={l} className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-400/90 text-[10px] font-extrabold text-emerald-950">{l}</span>
+                    ))}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {/* Calendar invite chip */}
+            <div className="pointer-events-none absolute -bottom-[4.5rem] right-2 hidden lg:block" aria-hidden="true">
+              <div className="animate-study-float flex items-center gap-2.5 rounded-2xl bg-white px-3 py-2 shadow-xl shadow-black/25" style={{ animationDelay: "-3.5s" }}>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600"><CalendarCheck className="h-4 w-4" /></span>
+                <span className="leading-tight">
+                  <span className="block text-sm font-bold text-gray-900">Interview scheduled</span>
+                  <span className="block text-[11px] text-gray-500">Mon · 10:00 AM</span>
+                </span>
+              </div>
+            </div>
+
             <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-200/70">
               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" /> Most searched roles
             </p>
             <div className="grid grid-cols-2 gap-3">
-              {popular.map((r) => {
+              {popular.map((r, i) => {
                 const Icon = roleIcons[r.id];
+                const tint = ROLE_TINTS[i % ROLE_TINTS.length];
                 return (
                   <RoleLink key={r.id} roleId={r.id}
-                    className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.07] px-3.5 py-3 transition-colors hover:border-white/25 hover:bg-white/[0.14]">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-200 group-hover:text-white">
+                    className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.07] px-3.5 py-3 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.14]">
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-110 ${tint}`}>
                       {Icon && <Icon className="h-4 w-4" />}
                     </span>
                     <span className="min-w-0">

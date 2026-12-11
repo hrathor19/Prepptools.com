@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CreditCard, FileText, MonitorSmartphone, Sparkles, Star } from "lucide-react";
+import { ArrowRight, BadgeCheck, BookOpen, CreditCard, FileText, Gift, GraduationCap, Layers, MonitorSmartphone, Sparkles, Star } from "lucide-react";
 import { getAdminClient } from "@/lib/supabase";
 import { getRatingStats } from "@/lib/ratings";
 import CoursesWelcome from "@/components/cheatsheets/CoursesWelcome";
 import CoursesPageClient from "@/components/cheatsheets/CoursesPageClient";
+import CoursesHeroDecor from "@/components/cheatsheets/CoursesHeroDecor";
+import { Squiggle } from "@/components/decor/FloatingDecor";
 import { discountPercent, rupees, type CourseSummary } from "@/components/cheatsheets/courseTypes";
 
 const SITE = "https://www.prepptools.com";
@@ -86,11 +88,23 @@ export default async function CoursesPage() {
       <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -right-20 top-0 h-[420px] w-[420px] rounded-full bg-blue-500/20 blur-3xl" />
-          <div className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: "radial-gradient(circle, #fff 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
+          <div className="absolute -left-24 bottom-0 h-[360px] w-[360px] rounded-full bg-indigo-500/20 blur-3xl" />
+          {/* Graph-paper grid, fading out towards the edges */}
+          <div
+            className="absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage:
+                "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+              backgroundSize: "32px 32px",
+              maskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%)",
+              WebkitMaskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%)",
+            }}
+          />
         </div>
 
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-14 lg:grid-cols-[1.15fr_1fr] lg:px-8 lg:py-16">
-          <div className="min-w-0">
+          <CoursesHeroDecor />
+          <div className="relative z-10 min-w-0">
             <CoursesWelcome />
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-1.5 text-sm font-medium text-blue-200">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -98,7 +112,11 @@ export default async function CoursesPage() {
             </div>
             <h1 className="text-4xl font-extrabold leading-[1.12] text-white sm:text-5xl">
               Learn the skills{" "}
-              <span className="bg-gradient-to-r from-blue-300 via-cyan-300 to-teal-300 bg-clip-text text-transparent">employers ask for</span>
+              <span className="bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent">employers</span>{" "}
+              <span className="relative inline-block">
+                <span className="bg-gradient-to-r from-cyan-300 to-teal-300 bg-clip-text text-transparent">ask for</span>
+                <Squiggle />
+              </span>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-blue-100/80">
               Focused, structured PDF courses on data, AI, Excel and more. No videos to sit through — read at your own pace and practise as you go.
@@ -112,26 +130,59 @@ export default async function CoursesPage() {
               </Link>
             </div>
             {courses.length > 0 && (
-              <dl className="mt-8 grid max-w-md grid-cols-3 gap-4">
+              <ul className="mt-9 grid max-w-lg grid-cols-3 gap-3 sm:gap-4">
                 {[
-                  { v: courses.length, l: courses.length === 1 ? "Course" : "Courses" },
-                  { v: freeCount, l: "Free" },
-                  { v: topicCount, l: topicCount === 1 ? "Topic" : "Topics" },
+                  { v: courses.length, l: courses.length === 1 ? "Course" : "Courses", icon: BookOpen, tint: "text-sky-300" },
+                  { v: freeCount, l: "Free", icon: Gift, tint: "text-emerald-300" },
+                  { v: topicCount, l: topicCount === 1 ? "Topic" : "Topics", icon: Layers, tint: "text-amber-300" },
                 ].map((s) => (
-                  <div key={s.l}>
-                    <dt className="sr-only">{s.l}</dt>
-                    <dd className="text-2xl font-extrabold text-white">{s.v}</dd>
-                    <dd className="text-sm text-blue-300/80">{s.l}</dd>
-                  </div>
+                  <li key={s.l} className="flex items-center gap-3">
+                    <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] ring-1 ring-white/15 sm:flex" aria-hidden="true">
+                      <s.icon className={`h-5 w-5 ${s.tint}`} />
+                    </span>
+                    <p>
+                      <span className="block text-2xl font-extrabold leading-none text-white">{s.v}</span>
+                      <span className="mt-1 block text-sm text-blue-300/80">{s.l}</span>
+                    </p>
+                  </li>
                 ))}
-              </dl>
+              </ul>
             )}
           </div>
 
           {/* Featured course */}
           {featured && (
+            <div className="relative z-10 mx-auto hidden w-full max-w-md sm:block lg:mx-0 lg:ml-auto">
+              {/* Stacked "notebook" sheets behind the card */}
+              <div className="absolute inset-0 translate-x-3 translate-y-2 rotate-[5deg] rounded-3xl bg-cyan-300/[0.07] ring-1 ring-white/10" aria-hidden="true" />
+              <div className="absolute inset-0 -translate-x-2 translate-y-1 -rotate-[3deg] rounded-3xl bg-indigo-300/[0.08] ring-1 ring-white/10" aria-hidden="true" />
+
+              {/* Graduation-cap sticker */}
+              <div className="absolute -left-6 -top-6 z-20" aria-hidden="true">
+                <div className="animate-study-float flex h-14 w-14 -rotate-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-orange-400 shadow-xl shadow-orange-500/30 ring-4 ring-slate-900/40">
+                  <GraduationCap className="h-7 w-7 text-amber-950" strokeWidth={2} />
+                </div>
+              </div>
+
+              {/* Floating info chips */}
+              <div className="absolute -left-12 top-[46%] z-20 hidden sm:block lg:hidden xl:block" aria-hidden="true">
+                <div className="animate-study-float flex items-center gap-2.5 rounded-2xl bg-white px-3 py-2 shadow-xl shadow-black/25" style={{ animationDelay: "-2s" }}>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-100 text-blue-600"><BookOpen className="h-4 w-4" /></span>
+                  <span className="leading-tight">
+                    <span className="block text-sm font-bold text-gray-900">{featured.pages > 0 ? `${featured.pages} pages` : "PDF course"}</span>
+                    <span className="block text-[11px] text-gray-500">Read at your pace</span>
+                  </span>
+                </div>
+              </div>
+              <div className="absolute -bottom-5 -right-4 z-20 hidden sm:block" aria-hidden="true">
+                <div className="animate-study-float flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-xl shadow-black/25" style={{ animationDelay: "-4s" }}>
+                  <BadgeCheck className="h-4 w-4 text-emerald-600" />
+                  <span className="text-xs font-semibold text-gray-800">One-time payment</span>
+                </div>
+              </div>
+
             <Link href={`/courses/${featured.slug}`}
-              className="group relative mx-auto hidden w-full max-w-md sm:block overflow-hidden rounded-3xl border border-white/10 bg-white/[0.07] p-3 shadow-2xl shadow-black/30 backdrop-blur transition hover:border-white/25 hover:bg-white/[0.11] lg:mx-0 lg:ml-auto">
+              className="group relative block overflow-hidden rounded-3xl border border-white/10 bg-slate-900/60 p-3 shadow-2xl shadow-black/30 backdrop-blur transition hover:border-white/25 hover:bg-slate-900/50">
               <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-slate-800">
                 {featured.previewImageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -166,6 +217,7 @@ export default async function CoursesPage() {
                 </div>
               </div>
             </Link>
+            </div>
           )}
         </div>
       </section>

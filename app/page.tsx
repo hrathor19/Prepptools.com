@@ -3,8 +3,10 @@ import Image from "next/image";
 import {
   Type, Calculator, ArrowLeftRight, TrendingUp, Heart, Code2, Palette, Clock,
   ArrowRight, BookOpen, FileImage, ImageIcon, FileBox, Zap, Wrench, Sparkles,
-  GraduationCap, Briefcase, FileText, Flame, ShieldCheck, Check,
+  GraduationCap, Briefcase, FileText, Flame, ShieldCheck, Check, LayoutGrid, Gift,
 } from "lucide-react";
+import HomeHeroDecor from "@/components/HomeHeroDecor";
+import { Squiggle } from "@/components/decor/FloatingDecor";
 import SearchBar from "@/components/SearchBar";
 import ToolCard from "@/components/ToolCard";
 import ToolIcon from "@/components/ToolIcon";
@@ -43,6 +45,18 @@ const POPULAR_TOOLS = [
   "compress-pdf", "resize-image", "passport-photo-maker", "image-to-text",
   "loan-calculator", "age-calculator", "json-formatter", "fancy-text-generator", "typing-speed-test",
 ];
+/** Icon colours for the hero tools, in order. */
+const HERO_TINTS = [
+  { bg: "bg-sky-400/15", text: "text-sky-300" },
+  { bg: "bg-emerald-400/15", text: "text-emerald-300" },
+  { bg: "bg-rose-400/15", text: "text-rose-300" },
+  { bg: "bg-blue-400/15", text: "text-blue-300" },
+  { bg: "bg-violet-400/15", text: "text-violet-300" },
+  { bg: "bg-amber-400/15", text: "text-amber-300" },
+  { bg: "bg-pink-400/15", text: "text-pink-300" },
+  { bg: "bg-cyan-400/15", text: "text-cyan-300" },
+];
+const heroTint = (i: number) => HERO_TINTS[i % HERO_TINTS.length];
 const pick = (slugs: string[]) => slugs.map((s) => getToolBySlug(s)).filter((t): t is Tool => !!t);
 
 export const revalidate = 60;
@@ -92,10 +106,12 @@ export default async function HomePage() {
   }
 
   const stats = [
-    { value: toolCountLabel, label: "Free tools" },
-    { value: String(liveCategories.length), label: "Categories" },
-    ...(featuredCourses.length > 0 ? [{ value: String(featuredCourses.length), label: "PDF courses" }] : []),
-    { value: "₹0", label: "No sign-up" },
+    { value: toolCountLabel, label: "Free tools", icon: Wrench, tint: "text-sky-300" },
+    { value: String(liveCategories.length), label: "Categories", icon: LayoutGrid, tint: "text-violet-300" },
+    ...(featuredCourses.length > 0
+      ? [{ value: String(featuredCourses.length), label: "PDF courses", icon: GraduationCap, tint: "text-amber-300" }]
+      : []),
+    { value: "₹0", label: "No sign-up", icon: Gift, tint: "text-emerald-300" },
   ];
 
   return (
@@ -106,8 +122,17 @@ export default async function HomePage() {
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-500/20 rounded-full blur-3xl" />
           <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-indigo-500/15 rounded-full blur-3xl" />
-          <div className="absolute inset-0 opacity-[0.06]"
-            style={{ backgroundImage: "radial-gradient(circle, #fff 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
+          {/* Blueprint grid, fading out towards the edges */}
+          <div className="absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+              backgroundSize: "32px 32px",
+              maskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%)",
+              WebkitMaskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%)",
+            }} />
+          <div className="relative mx-auto h-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <HomeHeroDecor />
+          </div>
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
@@ -124,7 +149,10 @@ export default async function HomePage() {
               <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold text-white mb-5 leading-[1.12]">
                 The Only Toolkit<br />
                 You&apos;ll Ever{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-cyan-300 to-teal-300">Need</span>
+                <span className="relative inline-block">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-cyan-300 to-teal-300">Need</span>
+                  <Squiggle />
+                </span>
               </h1>
 
               <p className="text-blue-100/80 text-lg mb-8 max-w-lg leading-relaxed">
@@ -136,15 +164,17 @@ export default async function HomePage() {
                 <SearchBar large courses={featuredCourses} />
               </div>
 
-              <dl className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 max-w-lg">
+              <ul className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 max-w-lg">
                 {stats.map((s) => (
-                  <div key={s.label}>
-                    <dt className="sr-only">{s.label}</dt>
-                    <dd className="text-2xl font-extrabold text-white">{s.value}</dd>
-                    <dd className="text-sm text-blue-300/80">{s.label}</dd>
-                  </div>
+                  <li key={s.label}>
+                    <span className="block text-2xl font-extrabold text-white">{s.value}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-sm text-blue-300/80">
+                      <s.icon className={`h-3.5 w-3.5 shrink-0 lg:hidden xl:block ${s.tint}`} aria-hidden="true" />
+                      {s.label}
+                    </span>
+                  </li>
                 ))}
-              </dl>
+              </ul>
 
               {/* Mobile quick launch */}
               <div className="lg:hidden mt-8">
@@ -152,10 +182,10 @@ export default async function HomePage() {
                   <Flame className="h-3.5 w-3.5" aria-hidden="true" /> Most used
                 </p>
                 <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-                  {heroTools.map((t) => (
+                  {heroTools.map((t, i) => (
                     <Link key={t.slug} href={`/tools/${t.slug}`}
                       className="flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-sm font-medium text-white hover:bg-white/20">
-                      <ToolIcon name={t.icon} className="h-4 w-4 text-blue-200" />
+                      <ToolIcon name={t.icon} className={`h-4 w-4 ${heroTint(i).text}`} />
                       {t.name}
                     </Link>
                   ))}
@@ -164,15 +194,37 @@ export default async function HomePage() {
             </div>
 
             {/* Right — quick launch for the most used tools */}
-            <div className="hidden lg:block">
+            <div className="relative hidden lg:block">
+              {/* "File converting" widget — shows what the tools do at a glance */}
+              <div className="pointer-events-none absolute -top-[4.5rem] right-0 z-10" aria-hidden="true">
+                <div className="animate-study-float w-60 rounded-2xl bg-white p-3 shadow-2xl shadow-black/30" style={{ animationDelay: "-1s" }}>
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-[9px] font-extrabold text-rose-600">PDF</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold text-gray-900">photo.jpg → photo.pdf</span>
+                      <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-gray-100">
+                        <span className="animate-convert-fill block h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500" />
+                      </span>
+                    </span>
+                    <Check className="animate-convert-done h-5 w-5 shrink-0 rounded-full bg-emerald-500 p-1 text-white" strokeWidth={3} />
+                  </div>
+                </div>
+              </div>
+              <div className="pointer-events-none absolute -bottom-3 right-2 z-10" aria-hidden="true">
+                <div className="animate-study-float flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 shadow-xl shadow-black/25" style={{ animationDelay: "-3.5s" }}>
+                  <Zap className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                  <span className="text-xs font-semibold text-gray-800">Instant · No sign-up</span>
+                </div>
+              </div>
+
               <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-200/70">
-                <Flame className="h-3.5 w-3.5" aria-hidden="true" /> Most used tools
+                <Flame className="h-3.5 w-3.5 text-orange-400" aria-hidden="true" /> Most used tools
               </p>
               <div className="grid grid-cols-2 gap-3">
-                {heroTools.map((t) => (
+                {heroTools.map((t, i) => (
                   <Link key={t.slug} href={`/tools/${t.slug}`}
-                    className="group flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-3.5 backdrop-blur-md transition-all duration-200 hover:border-white/25 hover:bg-white/[0.14]">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-200 transition-colors group-hover:bg-white/15 group-hover:text-white">
+                    className="group flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.14]">
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-110 ${heroTint(i).bg} ${heroTint(i).text}`}>
                       <ToolIcon name={t.icon} className="h-5 w-5" />
                     </span>
                     <span className="min-w-0">
