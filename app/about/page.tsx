@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Wrench, Zap, Clock, Send, CheckCircle, Lightbulb, Users, Layers, BookOpen, Download, IndianRupee, ShieldCheck, GraduationCap, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { LinkedInFollowCard } from "@/components/social/LinkedIn";
 
 export default function AboutPage() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", tool: "", description: "", website: "" });
@@ -90,6 +91,14 @@ export default function AboutPage() {
             We are a small team of developers passionate about productivity and simplicity. We ship new tools regularly and take every user suggestion seriously. If a tool makes daily life easier, it will find a home on PreppTools.
           </p>
         </div>
+      </div>
+
+      {/* Follow on LinkedIn */}
+      <div className="mb-16">
+        <LinkedInFollowCard
+          title="Connect with PreppTools on LinkedIn"
+          body="Follow our company page for new tools, course launches and career tips — and say hello."
+        />
       </div>
 
       {/* PDF Courses Section */}

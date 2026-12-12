@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { categories } from "@/lib/tools-data";
+import { LinkedInFollowButton, LinkedInIconLink } from "@/components/social/LinkedIn";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -18,6 +19,10 @@ export default function Footer() {
               Free, fast tools for everyday tasks — plus affordable PDF courses to sharpen your skills.
               No sign-up. Just tools and learning that work.
             </p>
+            <div className="mt-5">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-900 dark:text-white">Follow us</p>
+              <LinkedInFollowButton />
+            </div>
           </div>
 
           {/* Categories col 1 */}
@@ -88,9 +93,12 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-gray-200 dark:border-gray-700 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-sm text-gray-400 dark:text-gray-500">
-            © {currentYear} PreppTools. All rights reserved.
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm text-gray-400 dark:text-gray-500">
+              © {currentYear} PreppTools. All rights reserved.
+            </p>
+            <LinkedInIconLink />
+          </div>
           <div className="flex items-center gap-4">
             <Link href="/privacy-policy" className="text-sm text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
               Privacy Policy

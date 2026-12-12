@@ -9,8 +9,30 @@ import TopLoadingBar from "@/components/TopLoadingBar";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 import CoursesPopup from "@/components/CoursesPopup";
+import { SOCIAL_PROFILES } from "@/lib/social";
 
 const BASE_URL = "https://www.prepptools.com";
+
+const siteJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${BASE_URL}/#organization`,
+      name: "PreppTools",
+      url: BASE_URL,
+      logo: `${BASE_URL}/logo.png`,
+      sameAs: SOCIAL_PROFILES,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${BASE_URL}/#website`,
+      name: "PreppTools",
+      url: BASE_URL,
+      publisher: { "@id": `${BASE_URL}/#organization` },
+    },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
@@ -90,6 +112,11 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col bg-white dark:bg-gray-900 antialiased" suppressHydrationWarning>
+        {/* Organization + WebSite structured data — `sameAs` links the brand to its official profiles */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
+        />
         {/* Microsoft Clarity — loaded once the page is idle, after React has
             hydrated. Clarity tags images (data-clarity-loaded); running it
             before hydration made React report a hydration mismatch. */}

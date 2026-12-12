@@ -7,6 +7,7 @@ import ShareButton from "@/components/blog/ShareButton";
 import SaveBlogButton from "@/components/blog/SaveBlogButton";
 import BlogContent from "@/components/blog/BlogContent";
 import { tagHref, tagLabel } from "@/lib/blog-tags";
+import { LinkedInFollowCard } from "@/components/social/LinkedIn";
 
 export async function generateStaticParams() {
   const slugs = await getAllSlugs();
@@ -103,6 +104,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <LikeButton slug={post.slug} initialLikes={post.likes} />
         <SaveBlogButton slug={post.slug} />
         <ShareButton title={post.title} slug={post.slug} />
+      </div>
+
+      {/* Follow on LinkedIn */}
+      <div className="mt-8">
+        <LinkedInFollowCard
+          title="Enjoyed this article?"
+          body="Follow PreppTools on LinkedIn to get new guides, free tools and career tips in your feed."
+        />
       </div>
 
       {/* Back */}

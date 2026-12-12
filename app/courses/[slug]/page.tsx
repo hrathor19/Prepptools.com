@@ -11,8 +11,9 @@ import { getRatingStats } from "@/lib/ratings";
 import { renderMarkdown } from "@/lib/markdown";
 import {
   ChevronRight, FileText, Tag, Download, BookOpen, Globe, BadgeCheck,
-  FileEdit, MessageSquare, ArrowRight,
+  FileEdit, MessageSquare, ArrowRight, GraduationCap, Star,
 } from "lucide-react";
+import CourseDetailHeroDecor from "@/components/cheatsheets/CourseDetailHeroDecor";
 
 export const revalidate = 60;
 
@@ -56,6 +57,7 @@ export default async function CheatsheetDetailPage({
   const allIds = [sheet.id, ...relatedRaw2.map((c) => c.id)];
   const ratingStats = await getRatingStats(admin, allIds);
   const avgRating = ratingStats[sheet.id]?.avg ?? null;
+  const ratingCount = ratingStats[sheet.id]?.count ?? 0;
 
   const relatedCourses = relatedRaw2.map((c) => ({
     id: c.id,
@@ -75,6 +77,10 @@ export default async function CheatsheetDetailPage({
   const priceDisplay = sheet.price
     ? (sheet.price / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })
     : "0";
+  const offPercent =
+    !sheet.is_free && sheet.original_price && sheet.price && sheet.original_price > sheet.price
+      ? Math.round((1 - sheet.price / sheet.original_price) * 100)
+      : null;
   const originalPriceDisplay = sheet.original_price
     ? (sheet.original_price / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })
     : null;
@@ -83,81 +89,97 @@ export default async function CheatsheetDetailPage({
     <div className="bg-gray-50">
       <TrackCourseView slug={slug} />
       {/* ─────────── DARK HERO ─────────── */}
-      <section className="bg-gray-950 lg:min-h-[300px]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <div className="lg:max-w-[calc(100%-370px)]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 lg:min-h-[300px]">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div className="absolute -right-20 -top-20 h-[420px] w-[420px] rounded-full bg-blue-500/20 blur-3xl" />
+          <div className="absolute -left-24 bottom-0 h-[320px] w-[320px] rounded-full bg-indigo-500/20 blur-3xl" />
+          {/* Graph-paper grid, fading out towards the edges */}
+          <div
+            className="absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+              backgroundSize: "32px 32px",
+              maskImage: "radial-gradient(ellipse 80% 75% at 40% 40%, #000 30%, transparent 100%)",
+              WebkitMaskImage: "radial-gradient(ellipse 80% 75% at 40% 40%, #000 30%, transparent 100%)",
+            }}
+          />
+        </div>
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 lg:pb-12">
+          <CourseDetailHeroDecor />
+          <div className="relative z-10 lg:max-w-[calc(100%-370px)]">
 
             {/* Breadcrumb */}
-            <nav className="flex items-center gap-1 text-xs text-gray-400 mb-6 flex-wrap">
-              <Link href="/courses" className="hover:text-purple-400 transition-colors">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-blue-200/70 mb-6 flex-wrap">
+              <Link href="/courses" className="hover:text-white transition-colors">
                 Courses
               </Link>
               <ChevronRight className="w-3 h-3 shrink-0" />
               <span>{sheet.category}</span>
               <ChevronRight className="w-3 h-3 shrink-0" />
-              <span className="text-gray-300 line-clamp-1">{sheet.title}</span>
+              <span className="text-blue-100/90 line-clamp-1">{sheet.title}</span>
             </nav>
 
-            {/* Title */}
-            <h1 className="text-2xl sm:text-3xl font-bold text-white leading-tight mb-4">
-              {sheet.title}
-            </h1>
-
-            {/* Description */}
-            {sheet.description && (
-              <p className="text-gray-300 text-sm sm:text-base leading-relaxed mb-6 max-w-2xl">
-                {sheet.description}
-              </p>
-            )}
-
-            {/* Badges */}
-            <div className="flex flex-wrap items-center gap-2 mb-5">
+            {/* Eyebrow + badges */}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-blue-100 ring-1 ring-white/15">
+                <GraduationCap className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" /> PreppTools Course
+              </span>
               {sheet.is_free ? (
-                <span className="text-xs font-bold bg-emerald-600 text-white px-2.5 py-1 rounded-sm">
+                <span className="rounded-full bg-emerald-500 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
                   Free
                 </span>
               ) : (
                 <>
-                  <span className="text-xs font-bold border border-yellow-400 text-yellow-300 bg-yellow-950/50 px-2.5 py-1">
-                    Bestseller
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-950">
+                    <Star className="h-3 w-3 fill-current" aria-hidden="true" /> Bestseller
                   </span>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-white px-2.5 py-1 rounded-sm" style={{ backgroundColor: "#03adc5" }}>
-                    <BadgeCheck className="w-3.5 h-3.5" />
-                    Premium
+                  <span className="inline-flex items-center gap-1 rounded-full bg-cyan-400/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-200 ring-1 ring-cyan-300/30">
+                    <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Premium
                   </span>
                 </>
               )}
             </div>
 
+            {/* Title */}
+            <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold text-white leading-[1.15] tracking-tight mb-4">
+              {sheet.title}
+            </h1>
+
+            {/* Description */}
+            {sheet.description && (
+              <p className="text-blue-100/80 text-base sm:text-lg leading-relaxed mb-6 max-w-2xl">
+                {sheet.description}
+              </p>
+            )}
+
             {/* Rating */}
             {avgRating != null && (
-              <div className="flex items-center gap-2 mb-5">
+              <div className="flex flex-wrap items-center gap-2 mb-6">
+                <span className="text-lg font-extrabold text-amber-300">{avgRating.toFixed(1)}</span>
                 <StarRating rating={avgRating} size="md" />
-                <span className="text-sm text-yellow-300 font-semibold">{avgRating.toFixed(1)}</span>
+                {ratingCount ? (
+                  <span className="text-sm text-blue-200/70">
+                    ({ratingCount} {ratingCount === 1 ? "rating" : "ratings"})
+                  </span>
+                ) : null}
               </div>
             )}
 
-            {/* Meta row */}
-            <div className="flex flex-wrap items-center gap-5 text-xs text-gray-400">
-              {sheet.pages > 0 && (
-                <span className="flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 shrink-0" />
-                  {sheet.pages} pages
-                </span>
-              )}
-              <span className="flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 shrink-0" />
-                {sheet.category}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 shrink-0" />
-                English
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Download className="w-3.5 h-3.5 shrink-0" />
-                Instant Download
-              </span>
-            </div>
+            {/* Meta chips */}
+            <ul className="flex flex-wrap items-center gap-2 text-sm text-white">
+              {[
+                ...(sheet.pages > 0 ? [{ Icon: FileText, text: `${sheet.pages} pages`, tint: "text-sky-300" }] : []),
+                { Icon: Tag, text: sheet.category, tint: "text-violet-300" },
+                { Icon: Globe, text: "English", tint: "text-emerald-300" },
+                { Icon: Download, text: "Instant Download", tint: "text-amber-300" },
+              ].map(({ Icon, text, tint }) => (
+                <li key={text} className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-3 py-2 ring-1 ring-white/10 backdrop-blur-sm">
+                  <Icon className={`w-4 h-4 shrink-0 ${tint}`} aria-hidden="true" />
+                  {text}
+                </li>
+              ))}
+            </ul>
 
           </div>
         </div>
@@ -171,7 +193,7 @@ export default async function CheatsheetDetailPage({
           <div className="py-8">
 
             {/* Mobile purchase card */}
-            <div className="lg:hidden mb-8 bg-white border border-gray-200 shadow-lg overflow-hidden">
+            <div className="lg:hidden mb-8 rounded-2xl bg-white border border-gray-200 shadow-lg overflow-hidden">
               {sheet.preview_image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -192,6 +214,9 @@ export default async function CheatsheetDetailPage({
                   {originalPriceDisplay && (
                     <p className="text-lg text-gray-400 line-through">₹{originalPriceDisplay}</p>
                   )}
+                  {offPercent ? (
+                    <span className="ml-auto self-center rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">{offPercent}% off</span>
+                  ) : null}
                 </div>
                 {!sheet.is_free && (
                   <p className="text-xs text-gray-500 mb-4">One-time purchase · Lifetime access</p>
@@ -233,8 +258,9 @@ export default async function CheatsheetDetailPage({
 
           {/* ── Right: sticky purchase card (desktop) ── */}
           <div className="hidden lg:block relative">
-            <div className="-mt-[260px] sticky top-4">
-              <div className="bg-white border border-gray-200 shadow-2xl overflow-hidden">
+            {/* top-20 = the 64px sticky site header + 16px gap */}
+            <div className="-mt-[260px] sticky top-20 z-10">
+              <div className="rounded-2xl bg-white border border-gray-200 shadow-2xl shadow-slate-900/30 ring-1 ring-black/5 overflow-hidden">
 
                 {/* Preview image */}
                 {sheet.preview_image_url ? (
@@ -259,6 +285,9 @@ export default async function CheatsheetDetailPage({
                     {originalPriceDisplay && (
                       <p className="text-lg text-gray-400 line-through">₹{originalPriceDisplay}</p>
                     )}
+                    {offPercent ? (
+                      <span className="ml-auto self-center rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">{offPercent}% off</span>
+                    ) : null}
                   </div>
                   {!sheet.is_free && (
                     <p className="text-xs text-gray-500 mb-4">
